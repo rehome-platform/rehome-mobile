@@ -1,10 +1,11 @@
 import * as ExpoLinking from "expo-linking";
 import { api, unwrap } from "@/lib/api/client";
 
-// ===== ReHome gửi lại hàng trả không hợp lệ — người mua trả phí GHN trước (đặc tả 27/11, [CHỜ BE]) =====
+// ===== ReHome gửi lại hàng trả không hợp lệ — người mua trả phí GHN trước (đặc tả 27/11) =====
 // BE trả thêm trong ReturnRequestResponse: shipBackStatus, shipBackFee, shipBackFeeDeadline, shipBackPaidAt,
 // shipBackPaymentMethod, shipBackTrackingCode, shipBackShippedAt, shipBackDeliveredAt, shipBackFailedAt,
-// shipBackRecipientName, shipBackPhone, shipBackAddressDetail → màn hình đọc thẳng, không cần ghép.
+// shipBackRecipientName, shipBackPhone, shipBackAddressDetail / WardName / ProvinceName
+// (returnsApi.real ghép 3 phần địa chỉ vào shipBackAddressDetail cho màn hình).
 // ret: yêu cầu trả (chi tiết) · address: địa chỉ trong sổ địa chỉ của người mua
 
 // Báo phí GHN từ địa điểm đang giữ hàng tới địa chỉ chọn → { fee }

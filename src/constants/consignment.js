@@ -46,7 +46,7 @@ export const END_OF_TERM_DECISION = {
   UNCLAIMED: "UNCLAIMED",
 };
 
-// Thương lượng giá ký gửi lại (đặc tả 27/11, [CHỜ BE] field reConsignStatus trên endOfTermDecision):
+// Thương lượng giá ký gửi lại (đặc tả 27/11, [CHỜ BE việc B4] field reConsignStatus… trên endOfTermDecision):
 // chờ ReHome đề xuất → chờ bạn xác nhận (hạn 7 ngày) ⇄ bạn đề xuất giá khác → ReHome phản hồi …
 // → đã xác nhận (lên sàn) | không đồng ý / quá hạn (chuyển sang nhận lại hàng miễn phí)
 export const RECONSIGN_STATUS = {
@@ -57,11 +57,11 @@ export const RECONSIGN_STATUS = {
   DECLINED: "DECLINED",
   EXPIRED: "EXPIRED",
 };
-// Phản hồi của ReHome cho giá bạn đề xuất
+// Phản hồi của ReHome cho giá bạn đề xuất — khớp enum BE ReConsignCounterResponseAction
 export const RECONSIGN_RESPONSE = {
-  ACCEPTED: "ACCEPTED",
-  REPROPOSED: "REPROPOSED",
-  KEPT: "KEPT",
+  ACCEPT: "ACCEPT",
+  REPROPOSE: "REPROPOSE",
+  KEEP: "KEEP",
 };
 export const RECONSIGN_LIMITS = {
   MIN_PRICE: 10000, // giá tối thiểu đăng bán

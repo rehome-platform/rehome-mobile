@@ -18,12 +18,14 @@ import { Button } from "@/components/ui/Button";
 import { ErrorBox } from "@/components/ui/ErrorBox";
 import { useAuthStore } from "@/stores/authStore";
 import { showToast } from "@/utils/toast";
+import { ERROR_CODES } from "@/constants/errorCodes";
 import { formatVnd } from "@/utils/money";
 import { formatAddress, formatPhone } from "@/utils/format";
 import {
   INVALID_RETURN_CHOICE as C,
   RETURN_STATUS as R,
   SHIP_BACK_LIMITS,
+  SHIP_BACK_STATUS as SB,
 } from "@/constants/returns";
 import { useAddresses } from "@/features/addresses/hooks/useAddresses";
 import { OrderItemRow } from "@/features/orders/components/OrderItemRow";
@@ -164,7 +166,10 @@ export default function PickupChoiceScreen() {
   const [addressId, setAddressId] = useState(null);
   const address =
     addresses.data?.find((a) => a.id === addressId) ?? addresses.data?.[0];
-  const shipBack = FEATURES.returnShipBack && choice === C.SHIP_BACK;
+  // Gửi lại thất bại một lần rồi → BE không cho gửi nữa, chỉ còn đến địa điểm lấy
+  const canShipBack =
+    FEATURES.returnShipBack && r?.shipBackStatus !== SB.FAILED;
+  const shipBack = canShipBack && choice === C.SHIP_BACK;
   const quote = useShipBackQuote(r, address, shipBack);
   const choose = useReturnMutation((c) =>
     returnsApi.chooseInvalidReturn(id, c, { ret: r, address }),
@@ -219,6 +224,8 @@ export default function PickupChoiceScreen() {
             choose.mutate(C.SHIP_BACK, {
               onSuccess: () => router.replace(`/returns/${id}/ship-back-pay`),
               onError: (e) => {
+                if (e.code === ERROR_CODES.RETURN_SHIP_BACK_NOT_ALLOWED)
+                  setChoice(C.WAREHOUSE_PICKUP);
                 showToast(e.message);
                 query.refetch();
               },
@@ -338,7 +345,7 @@ export default function PickupChoiceScreen() {
           </OptionCard>
 
           {/* Đặc tả 27/11: ReHome gửi lại qua GHN, người mua trả phí trước. Tắt bằng FEATURES.returnShipBack */}
-          {FEATURES.returnShipBack ? (
+          {canShipBack ? (
             <OptionCard
               title="ReHome gửi lại cho bạn"
               desc={`Gửi qua GHN tới địa chỉ bạn chọn. Bạn trả phí ship trước, ReHome gửi trong ${SHIP_BACK_LIMITS.SHIP_WITHIN_DAYS} ngày.`}
