@@ -76,7 +76,7 @@ export const INVALID_RETURN_CHOICE_LABEL = {
   WAREHOUSE_PICKUP: "Đến địa điểm lấy",
 };
 
-// ReHome gửi lại hàng trả không hợp lệ, người mua trả phí GHN trước (đặc tả 27/11, [CHỜ BE]).
+// ReHome gửi lại hàng trả không hợp lệ, người mua trả phí GHN trước (đặc tả 27/11).
 // Field shipBackStatus nằm TRONG trạng thái INVALID: chờ trả phí → đã trả → đang gửi → đã giao | giao thất bại
 export const SHIP_BACK_STATUS = {
   AWAITING_PAYMENT: "AWAITING_PAYMENT",

@@ -178,7 +178,7 @@ export async function reducePrice(id, newPrice) {
   );
 }
 
-// ===== Thương lượng giá ký gửi lại (đặc tả 27/11, [CHỜ BE]) =====
+// ===== Thương lượng giá ký gửi lại (đặc tả 27/11) =====
 // Đề xuất giá khác cho biên nhận ReHome vừa đề xuất. price ≥ 10.000đ, note ≤ 300 ký tự
 export async function counterOfferReConsign(decisionId, { price, note }) {
   return unwrap(

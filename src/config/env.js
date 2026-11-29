@@ -37,10 +37,9 @@ export const MOCK = {
 // Bật / tắt tính năng trên giao diện (khác MOCK: MOCK chọn API thật hay giả)
 export const FEATURES = {
   // Hiện lựa chọn "ReHome gửi lại cho bạn" ở màn nhận lại hàng trả không hợp lệ (đặc tả 27/11).
-  // Gọi API thật — [CHỜ BE] ship-back-quote / invalid-choice SHIP_BACK / ship-back/pay.
-  // Tắt tới khi BE xong (bật sớm thì người dùng bấm vào sẽ lỗi). BE deploy xong → đổi true rồi test
+  // API phía người mua BE đã có. Tắt tới khi BE có API in nhãn (B1), web nối xong (W5) và chạy thử trọn luồng
   returnShipBack: false,
   // Thương lượng giá ký gửi lại cuối kỳ (đặc tả 27/11): đề xuất giá khác / không đồng ý → nhận lại, hạn xác nhận.
-  // [CHỜ BE] counter-offer / decline / reConsignStatus. Tắt = luồng cũ (chỉ xem & xác nhận biên nhận mới)
+  // Tắt tới khi BE trả reConsignStatus… trong sản phẩm (B4) và web gửi đúng note (W1). Tắt = luồng cũ (chỉ xem & xác nhận biên nhận mới)
   reconsignNegotiation: false,
 };

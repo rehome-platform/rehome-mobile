@@ -28,7 +28,7 @@ export async function uploadFile(file, folder) {
     await api.post("/uploads", form, {
       params: { folder },
       headers: { "Content-Type": "multipart/form-data" },
-      timeout: 60000, // ảnh lớn + Render chậm
+      timeout: 60000, // ảnh lớn + máy chủ chậm
     }),
   );
 }

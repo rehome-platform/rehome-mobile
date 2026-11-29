@@ -12,7 +12,7 @@ export const returnsApi = {
   getReturns: impl.getReturns,
   getReturn: impl.getReturn,
   confirmHandover: impl.confirmHandover,
-  // Đến địa điểm lấy: API 82 như cũ. Gửi lại (đặc tả 27/11, [CHỜ BE]): opts = { ret, address }
+  // Đến địa điểm lấy: API 82 như cũ. Gửi lại (đặc tả 27/11): opts = { ret, address }
   chooseInvalidReturn: (id, choice, opts) =>
     choice === INVALID_RETURN_CHOICE.SHIP_BACK
       ? ship.chooseShipBack(opts)

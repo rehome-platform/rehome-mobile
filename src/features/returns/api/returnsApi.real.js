@@ -21,7 +21,7 @@ const MISSING = {
   warehouseAddress: null, // RT-04: địa chỉ / giờ mở cửa địa điểm đang giữ hàng
   warehouseOpeningHours: null,
   shipBackFee: null, // phí ReHome gửi lại hàng không hợp lệ
-  pickedUpAt: null, // [CHỜ BE] lúc người mua nhận lại hàng không hợp lệ tại quầy
+  pickedUpAt: null, // lúc người mua nhận lại hàng không hợp lệ tại quầy
 };
 
 // Yêu cầu đã huỷ: BE không có field lý do huỷ riêng → suy ra. Đã từng được duyệt (có handoverDeadline) mà huỷ
@@ -32,10 +32,17 @@ const cancelInfo = (r) => {
   return { cancelReason: "REJECTED", cancelNote: r.resolutionNote ?? null };
 };
 
+const shipBackAddress = (r) =>
+  [r.shipBackAddressDetail, r.shipBackWardName, r.shipBackProvinceName]
+    .filter(Boolean)
+    .join(", ") || null;
+
 const toDetail = (r, o) => ({
   ...MISSING,
   ...r,
   ...cancelInfo(r),
+  // BE trả số nhà / phường / tỉnh ở 3 field riêng → ghép để màn hiện đủ địa chỉ gửi lại
+  shipBackAddressDetail: shipBackAddress(r),
   photoUrls: r.photoUrls ?? [],
   orderNo: r.orderNo ?? o?.orderNo ?? null,
   warehouseId: o?.warehouseId ?? null,
@@ -59,8 +66,8 @@ const toSummary = (r, o) => ({
   handoverDeadline: r.handoverDeadline,
   invalidReturnChoice: r.invalidReturnChoice,
   pickupDeadline: r.pickupDeadline,
-  pickedUpAt: r.pickedUpAt ?? null, // [CHỜ BE] nhận lại hàng không hợp lệ tại quầy
-  // [CHỜ BE] gửi lại hàng không hợp lệ (đặc tả 27/11) — dòng trạng thái trên thẻ
+  pickedUpAt: r.pickedUpAt ?? null, // nhận lại hàng không hợp lệ tại quầy
+  // gửi lại hàng không hợp lệ (đặc tả 27/11) — dòng trạng thái trên thẻ
   shipBackStatus: r.shipBackStatus ?? null,
   shipBackFeeDeadline: r.shipBackFeeDeadline ?? null,
   itemCount: o?.items?.length ?? 0,

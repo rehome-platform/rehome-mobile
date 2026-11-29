@@ -222,7 +222,7 @@ export default function ReturnDetailScreen() {
 
   const reason = splitReasonText(r.reason);
   const refunded = wasRefunded(r);
-  // Hàng không hợp lệ: đã nhận lại tại quầy (BE thêm pickedUpAt — [CHỜ BE], chưa có thì luôn null)
+  // Hàng không hợp lệ: đã nhận lại tại quầy (pickedUpAt)
   // hoặc quá hạn nhận lại (hàng vô chủ) → hết việc phải làm, ẩn nút chọn cách nhận / mã Member
   const pickedUp = invalidPickedUp(r);
   const pickupExpired = invalidPickupExpired(r);

@@ -40,7 +40,7 @@ export const shipBackInProgress = (r) =>
 export const shipBackAwaitingPayment = (r) =>
   r.status === R.INVALID && r.shipBackStatus === SB.AWAITING_PAYMENT;
 
-// Hàng trả không hợp lệ đã xong việc: đã nhận lại tại quầy (pickedUpAt — [CHỜ BE] trả field này),
+// Hàng trả không hợp lệ đã xong việc: đã nhận lại tại quầy (pickedUpAt),
 // GHN đã giao bản gửi lại, hoặc quá hạn nhận lại (hàng vô chủ) → không còn nút chọn cách nhận / mã Member
 export const invalidPickedUp = (r) =>
   r.status === R.INVALID &&

@@ -12,7 +12,7 @@ export const ERROR_CODES = {
   BELOW_FLOOR_PRICE: "BELOW_FLOOR_PRICE", // giảm giá: thấp hơn giá sàn (API 23, 409)
   PRICE_CHANGE_LIMIT_REACHED: "PRICE_CHANGE_LIMIT_REACHED", // giảm giá: hôm nay đã đổi rồi (API 23, 409)
   DECISION_EXPIRED: "DECISION_EXPIRED", // cuối kỳ: quá hạn 30 ngày chọn cách xử lý (API 24, 409)
-  // Thương lượng giá ký gửi lại (đặc tả 27/11, [CHỜ BE])
+  // Thương lượng giá ký gửi lại (đặc tả 27/11) — khớp BE
   RE_CONSIGN_NOT_PROPOSED: "RE_CONSIGN_NOT_PROPOSED", // chưa có / không còn đề xuất để phản hồi (409)
   RE_CONSIGN_PROPOSAL_EXPIRED: "RE_CONSIGN_PROPOSAL_EXPIRED", // quá hạn xác nhận đề xuất (409)
   RE_CONSIGN_COUNTER_LIMIT: "RE_CONSIGN_COUNTER_LIMIT", // hết lượt đề xuất giá (409)
@@ -35,10 +35,11 @@ export const ERROR_CODES = {
   RETURN_WINDOW_EXPIRED: "RETURN_WINDOW_EXPIRED", // trả hàng: quá 3 ngày kể từ lúc giao (API 79, 409) — contract để trong message [CHỜ BE]
   RETURN_ALREADY_EXISTS: "RETURN_REQUEST_EXISTS", // trả hàng: đơn đã có yêu cầu (API 79, 409) — tên mã BE thật
   RETURN_HANDOVER_EXPIRED: "RETURN_HANDOVER_EXPIRED", // trả hàng: quá hạn bàn giao GHN (API 81, 409) — khớp BE
-  // Gửi lại hàng trả không hợp lệ (đặc tả 27/11, [CHỜ BE])
+  // Gửi lại hàng trả không hợp lệ (đặc tả 27/11) — khớp BE
   RETURN_SHIP_BACK_FEE_EXPIRED: "RETURN_SHIP_BACK_FEE_EXPIRED", // quá hạn trả phí gửi lại (409)
   RETURN_SHIP_BACK_IN_PROGRESS: "RETURN_SHIP_BACK_IN_PROGRESS", // đã trả phí / đang gửi → không đổi lựa chọn (409)
   RETURN_SHIP_BACK_ALREADY_PAID: "RETURN_SHIP_BACK_ALREADY_PAID", // trả phí lần 2 (409)
+  RETURN_SHIP_BACK_NOT_ALLOWED: "RETURN_SHIP_BACK_NOT_ALLOWED", // đã gửi lại thất bại một lần → chỉ đến địa điểm lấy (409)
   RETURN_PICKUP_EXPIRED: "RETURN_PICKUP_EXPIRED", // quá hạn nhận lại hàng trả (API 82, 409) — khớp BE
   PRODUCT_ALREADY_ORDERED: "PRODUCT_ALREADY_ORDERED", // rút hàng: món vừa có người đặt (API 90, 409) — contract để trong message [CHỜ BE]
   INCOMPLETE_OUTFIT: "INCOMPLETE_OUTFIT", // thử đồ: chưa đủ Áo + Quần hoặc Đầm (API 97, 409) — contract để trong message [CHỜ BE]

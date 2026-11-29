@@ -53,14 +53,14 @@ const fmtTime = (v) => (v ? dayjs(v).format("HH:mm DD/MM/YYYY") : undefined);
 
 // Phản hồi của ReHome cho giá bạn đề xuất → tiêu đề khung đề xuất hiện tại
 const RESPONSE_TITLE = {
-  [RECONSIGN_RESPONSE.ACCEPTED]: "ReHome đồng ý giá bạn đề xuất",
-  [RECONSIGN_RESPONSE.REPROPOSED]: "ReHome đề xuất một giá khác",
-  [RECONSIGN_RESPONSE.KEPT]: "ReHome giữ giá đề xuất",
+  [RECONSIGN_RESPONSE.ACCEPT]: "ReHome đồng ý giá bạn đề xuất",
+  [RECONSIGN_RESPONSE.REPROPOSE]: "ReHome đề xuất một giá khác",
+  [RECONSIGN_RESPONSE.KEEP]: "ReHome giữ giá đề xuất",
 };
 // Lịch sử thương lượng (BE negotiationHistory[]: actor, action, price, note, createdAt)
 const HISTORY_LABEL = {
   PROPOSE: "ReHome đề xuất",
-  COUNTER: "Bạn đề xuất",
+  COUNTER_OFFER: "Bạn đề xuất",
   ACCEPT: "ReHome đồng ý giá bạn đề xuất",
   REPROPOSE: "ReHome đề xuất giá khác",
   KEEP: "ReHome giữ giá",
