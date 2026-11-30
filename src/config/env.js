@@ -41,5 +41,5 @@ export const FEATURES = {
   returnShipBack: false,
   // Thương lượng giá ký gửi lại cuối kỳ (đặc tả 27/11): đề xuất giá khác / không đồng ý → nhận lại, hạn xác nhận.
   // Tắt tới khi BE trả reConsignStatus… trong sản phẩm (B4) và web gửi đúng note (W1). Tắt = luồng cũ (chỉ xem & xác nhận biên nhận mới)
-  reconsignNegotiation: false,
+  reconsignNegotiation: true,
 };
