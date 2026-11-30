@@ -38,7 +38,7 @@ export const MOCK = {
 export const FEATURES = {
   // Hiện lựa chọn "ReHome gửi lại cho bạn" ở màn nhận lại hàng trả không hợp lệ (đặc tả 27/11).
   // API phía người mua BE đã có. Tắt tới khi BE có API in nhãn (B1), web nối xong (W5) và chạy thử trọn luồng
-  returnShipBack: false,
+  returnShipBack: true,
   // Thương lượng giá ký gửi lại cuối kỳ (đặc tả 27/11): đề xuất giá khác / không đồng ý → nhận lại, hạn xác nhận.
   // Tắt tới khi BE trả reConsignStatus… trong sản phẩm (B4) và web gửi đúng note (W1). Tắt = luồng cũ (chỉ xem & xác nhận biên nhận mới)
   reconsignNegotiation: true,
