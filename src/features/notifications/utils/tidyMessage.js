@@ -1,0 +1,13 @@
+import dayjs from "dayjs";
+import { formatVnd } from "@/utils/money";
+
+// Một số thông báo của BE ghi ngày giờ / tiền dạng máy (thông báo cũ vẫn còn dù BE đã sửa) → đổi sang dạng đọc được:
+// "2026-12-31T08:29:11.745217010Z" → "15:29 31/12/2026" (giờ máy) · "200000.00đ" → "200.000 đ".
+// Tiền đã có dấu chấm ("200.000đ") giữ nguyên
+const ISO_TIME = /(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.\d+)?Z/g;
+const RAW_MONEY = /(^|[^\d.])(\d{4,})(?:\.\d{1,2})?\s?đ(?![A-Za-zÀ-ỹ])/g;
+
+export const tidyMessage = (text) =>
+  (text ?? "")
+    .replace(ISO_TIME, (_, t) => dayjs(`${t}Z`).format("HH:mm DD/MM/YYYY"))
+    .replace(RAW_MONEY, (_, pre, n) => pre + formatVnd(Number(n)));

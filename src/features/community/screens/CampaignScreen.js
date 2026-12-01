@@ -1,12 +1,12 @@
 import {
   ActivityIndicator,
-  Image,
   Linking,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { RemoteImage } from "@/components/ui/RemoteImage";
 import { router, useLocalSearchParams } from "expo-router";
 import dayjs from "dayjs";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
@@ -167,7 +167,12 @@ export default function CampaignScreen() {
             accessibilityLabel="Xem ảnh bìa"
             style={StyleSheet.absoluteFill}
           >
-            <Image source={{ uri: c.coverUrl }} style={StyleSheet.absoluteFill} />
+            <RemoteImage
+              source={{ uri: c.coverUrl }}
+              icon="heart-outline"
+              iconSize={40}
+              style={StyleSheet.absoluteFill}
+            />
           </Pressable>
         ) : null}
         <Text style={[styles.tag, !open && styles.tagClosed]}>

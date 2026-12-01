@@ -61,6 +61,17 @@ export function ProductGrid({ query, header, empty, onPressItem, listRef }) {
     );
   }
 
+  // Hết trang → nói rõ, khỏi cuộn tìm thêm
+  else if (items.length && query.hasNextPage === false) {
+    footer = (
+      <View style={styles.footer}>
+        <Text style={styles.footerText}>
+          Bạn đã xem hết {items.length} món
+        </Text>
+      </View>
+    );
+  }
+
   return (
     <FlatList
       ref={listRef}

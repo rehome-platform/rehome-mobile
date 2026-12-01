@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
 import { Avatar } from "@/components/ui/Avatar";
 import { formatRelative } from "@/utils/format";
@@ -53,8 +54,14 @@ export function PostCard({ post, onPress, onPressOrg, onLike }) {
           count={post.likeCount}
           onPress={onLike}
         />
-        <Pressable onPress={onPress} hitSlop={8} accessibilityRole="button">
-          <Text style={styles.text}>Bình luận {post.commentCount ?? 0}</Text>
+        <Pressable
+          onPress={onPress}
+          hitSlop={8}
+          accessibilityRole="button"
+          style={styles.comment}
+        >
+          <Ionicons name="chatbubble-outline" size={18} color={colors.text} />
+          <Text style={styles.text}>{post.commentCount ?? 0} bình luận</Text>
         </Pressable>
       </View>
     </View>
@@ -94,5 +101,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.neutral,
   },
+  comment: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   text: { ...textStyles.body, color: colors.text },
 });

@@ -1,14 +1,16 @@
 import { Children, Fragment } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { colors, fonts, radius, spacing, textStyles } from "@/theme";
+import { colors, fonts, radius, spacing, textStyles, tones } from "@/theme";
 
 // muted: trông mờ (tính năng "Sắp có") nhưng VẪN bấm được để báo cho người dùng biết
+// badgeTone: "warning" cho việc CẦN BẠN LÀM / sắp hết hạn; mặc định xám
 export function ListItem({
   icon,
   title,
   description,
   badge,
+  badgeTone,
   onPress,
   disabled = false,
   muted = false,
@@ -17,6 +19,7 @@ export function ListItem({
 }) {
   const pressable = !!onPress && !disabled;
   const faded = disabled || muted;
+  const tone = tones[badgeTone];
   const iconColor = danger
     ? colors.error
     : faded
@@ -43,8 +46,10 @@ export function ListItem({
         {description ? <Text style={styles.desc}>{description}</Text> : null}
       </View>
       {badge ? (
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>{badge}</Text>
+        <View style={[styles.badge, tone && { backgroundColor: tone.bg }]}>
+          <Text style={[styles.badgeText, tone && { color: tone.fg }]}>
+            {badge}
+          </Text>
         </View>
       ) : null}
       {pressable && showChevron && !muted ? (

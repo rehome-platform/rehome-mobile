@@ -10,6 +10,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { useCategoryOptions } from "@/features/catalog/hooks/useCatalogOptions";
 import { useProducts } from "../hooks/useProducts";
 import { CategoryStrip } from "../components/CategoryStrip";
+import { GroupTabs } from "../components/GroupTabs";
+import { HomeHero } from "../components/HomeHero";
 import { ProductGrid } from "../components/ProductGrid";
 import { TrustStrip } from "../components/TrustStrip";
 import { CartButton } from "@/features/cart/components/CartButton";
@@ -19,9 +21,17 @@ import { BellButton } from "@/features/notifications/components/BellButton";
 // Header có 3 nút (giỏ · chuông · tin nhắn) → dùng logo chỉ có biểu tượng để ô tìm kiếm còn đủ rộng trên máy 360dp
 const logo = require("../../../../assets/logo/logoIcon.png"); // assets nằm ngoài src nên không dùng @/
 const ALL = "ALL";
+// Nhóm lớn = tryonSlot của danh mục (BE lọc được GET /products?tryonSlot=). Chân váy thuộc BOTTOM, áo dài thuộc DRESS
+const GROUPS = [
+  { value: ALL, label: "Tất cả" },
+  { value: "TOP", label: "Áo" },
+  { value: "BOTTOM", label: "Quần & Chân váy" },
+  { value: "DRESS", label: "Đầm & Jumpsuit" },
+];
 
 // BR-01 · Trang chủ Mua sắm (Guest xem được)
 export default function ShopHomeScreen() {
+  const [group, setGroup] = useState(ALL);
   const [categoryId, setCategoryId] = useState(ALL);
   const listRef = useRef(null);
   const status = useAuthStore((s) => s.status);
@@ -38,35 +48,71 @@ export default function ShopHomeScreen() {
   const categories = useCategoryOptions();
   const query = useProducts({
     categoryId: categoryId === ALL ? undefined : categoryId,
+    tryonSlot: group !== ALL && categoryId === ALL ? group : undefined,
   });
 
-  const chips = [{ value: ALL, label: "Tất cả" }, ...(categories.data ?? [])];
+  const chips = [
+    { value: ALL, label: "Tất cả" },
+    ...(categories.data ?? []).filter((c) => c.tryonSlot === group),
+  ];
 
+  const toTop = () =>
+    listRef.current?.scrollToOffset({ offset: 0, animated: false }); // danh sách mới → về đầu
+  const onChangeGroup = (g) => {
+    setGroup(g);
+    setCategoryId(ALL);
+    toTop();
+  };
   const onChangeCategory = (id) => {
     setCategoryId(id);
-    listRef.current?.scrollToOffset({ offset: 0, animated: false }); // danh sách mới → về đầu
+    toTop();
   };
+  const title =
+    categoryId !== ALL
+      ? chips.find((c) => c.value === categoryId)?.label
+      : group !== ALL
+        ? GROUPS.find((g) => g.value === group).label
+        : "Dành cho bạn";
 
   const header = (
     <View style={styles.listHeader}>
-      <TrustStrip />
+      {group === ALL ? (
+        <>
+          <HomeHero />
+          <TrustStrip />
+        </>
+      ) : null}
       {/* BE xếp món Nổi bật lên trước → không ghi "Mới lên sàn" */}
-      <Text style={styles.sectionTitle}>
-        {categoryId === ALL
-          ? "Dành cho bạn"
-          : chips.find((c) => c.value === categoryId)?.label}
-      </Text>
+      <View style={styles.titleRow}>
+        <Text style={styles.sectionTitle}>{title}</Text>
+        {query.data ? (
+          <Text style={styles.count}>{query.data.total} món</Text>
+        ) : null}
+        <Pressable
+          onPress={() => router.push("/search")}
+          hitSlop={8}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.filter, pressed && styles.pressed]}
+        >
+          <Ionicons name="options-outline" size={16} color={colors.primary} />
+          <Text style={styles.filterText}>Lọc</Text>
+        </Pressable>
+      </View>
     </View>
   );
 
   return (
     <Screen edges={["top"]} padded={false} header={<ShopHeader />}>
-      <CategoryStrip
-        options={chips}
-        value={categoryId}
-        allValue={ALL}
-        onChange={onChangeCategory}
-      />
+      <GroupTabs options={GROUPS} value={group} onChange={onChangeGroup} />
+      {group !== ALL ? (
+        <CategoryStrip
+          key={group}
+          options={chips}
+          value={categoryId}
+          allValue={ALL}
+          onChange={onChangeCategory}
+        />
+      ) : null}
       <ProductGrid
         query={query}
         listRef={listRef}
@@ -76,7 +122,7 @@ export default function ShopHomeScreen() {
           <EmptyState
             icon="bag-handle-outline"
             title={
-              categoryId === ALL
+              categoryId === ALL && group === ALL
                 ? "Chưa có món nào lên sàn"
                 : "Danh mục này chưa có món nào"
             }
@@ -106,7 +152,7 @@ function ShopHeader() {
       >
         <Ionicons name="search" size={18} color={colors.textSecondary} />
         <Text style={styles.searchText} numberOfLines={1}>
-          Tìm áo, quần, thương hiệu…
+          Tìm quần áo…
         </Text>
       </Pressable>
       <CartButton />
@@ -143,5 +189,13 @@ const styles = StyleSheet.create({
   searchText: { ...textStyles.body, color: colors.textSecondary, flex: 1 },
   pressed: { opacity: 0.7 },
   listHeader: { gap: spacing.md, marginBottom: spacing.md },
-  sectionTitle: { ...textStyles.heading, color: colors.text },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  filter: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  filterText: { ...textStyles.body, color: colors.primary },
+  count: { ...textStyles.caption, color: colors.textSecondary },
+  sectionTitle: { flex: 1, ...textStyles.heading, color: colors.text },
 });

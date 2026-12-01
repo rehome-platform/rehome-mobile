@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
   },
   card: {
     overflow: "hidden",
-    borderRadius: radius.input,
+    borderRadius: radius.card,
     backgroundColor: colors.surface,
   },
   photo: { aspectRatio: 3 / 4, backgroundColor: colors.neutral },

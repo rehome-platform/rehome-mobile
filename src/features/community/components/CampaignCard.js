@@ -1,5 +1,7 @@
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { RemoteImage } from "@/components/ui/RemoteImage";
 import dayjs from "dayjs";
+import { StatusChip } from "@/components/ui/StatusChip";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
 import {
   campaignDaysLeft,
@@ -23,10 +25,18 @@ export function CampaignCard({ campaign: c, onPress, showOrg = true }) {
     >
       <View style={styles.thumb}>
         {c.coverUrl ? (
-          <Image source={{ uri: c.coverUrl }} style={StyleSheet.absoluteFill} />
+          <RemoteImage
+            source={{ uri: c.coverUrl }}
+            icon="heart-outline"
+            style={StyleSheet.absoluteFill}
+          />
         ) : null}
       </View>
       <View style={styles.info}>
+        <StatusChip
+          label={open ? "Đang nhận đồ" : "Đã đóng"}
+          tone={open ? "success" : "neutral"}
+        />
         <Text style={styles.title} numberOfLines={2}>
           {campaignTitleOf(c)}
         </Text>
@@ -41,9 +51,6 @@ export function CampaignCard({ campaign: c, onPress, showOrg = true }) {
             : `Đã đóng ${dayjs(c.endTime).format("DD/MM")}`}
         </Text>
       </View>
-      <Text style={[styles.tag, !open && styles.tagClosed]}>
-        {open ? "ĐANG NHẬN" : "ĐÃ ĐÓNG"}
-      </Text>
     </Pressable>
   );
 }
@@ -71,20 +78,4 @@ const styles = StyleSheet.create({
   info: { flex: 1, gap: 2 },
   title: { ...textStyles.body, fontFamily: fonts.semibold, color: colors.text },
   muted: { ...textStyles.caption, color: colors.textSecondary },
-  tag: {
-    paddingHorizontal: spacing.xs,
-    paddingVertical: 2,
-    borderRadius: 4,
-    overflow: "hidden",
-    ...textStyles.label,
-    fontFamily: fonts.bold,
-    color: colors.surface,
-    backgroundColor: colors.primary,
-  },
-  tagClosed: {
-    color: colors.textSecondary,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.textSecondary,
-  },
 });

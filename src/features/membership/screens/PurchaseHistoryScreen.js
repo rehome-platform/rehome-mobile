@@ -69,6 +69,11 @@ export default function PurchaseHistoryScreen() {
               {PAYMENT_METHOD_LABEL[p.method] ?? p.method}
               {p.paidAt ? ` · trả ${dayjs(p.paidAt).format("HH:mm DD/MM/YYYY")}` : ""}
             </Text>
+            {p.status === "PENDING" ? (
+              <Text style={styles.line}>
+                Chưa thanh toán nên gói này chưa được kích hoạt.
+              </Text>
+            ) : null}
             {p.startedAt ? (
               <Text style={styles.line}>
                 Hiệu lực {fmt(p.startedAt)} → {fmt(p.expiresAt)}

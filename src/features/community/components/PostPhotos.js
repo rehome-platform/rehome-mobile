@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { RemoteImage } from "@/components/ui/RemoteImage";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
 import { usePhotoViewer } from "@/components/ui/PhotoViewer";
 
@@ -13,7 +14,11 @@ function Photo({ uri, width, height, more = 0, onPress }) {
       accessibilityLabel={more > 0 ? `Xem thêm ${more} ảnh` : "Xem ảnh"}
       style={[styles.photo, { width, height }]}
     >
-      <Image source={{ uri }} style={{ width, height }} />
+      <RemoteImage
+        source={{ uri }}
+        icon="image-outline"
+        style={{ width, height }}
+      />
       {more > 0 ? (
         <View style={styles.more}>
           <Text style={styles.moreText}>+{more}</Text>

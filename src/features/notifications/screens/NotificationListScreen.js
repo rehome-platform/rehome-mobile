@@ -36,15 +36,16 @@ export default function NotificationListScreen({
   const list = query.data ?? [];
   const hasUnread = list.some((n) => !n.isRead);
 
-  // Nhóm Hôm nay / Trước đó
-  const today = list.filter((n) => dayjs(n.createdAt).isSame(dayjs(), "day"));
-  const earlier = list.filter(
-    (n) => !dayjs(n.createdAt).isSame(dayjs(), "day"),
-  );
-  const sections = [
-    ...(today.length ? [{ title: "HÔM NAY", data: today }] : []),
-    ...(earlier.length ? [{ title: "TRƯỚC ĐÓ", data: earlier }] : []),
-  ];
+  // Nhóm Hôm nay / Hôm qua / Trước đó
+  const yesterday = dayjs().subtract(1, "day");
+  const groupOf = (n) => {
+    const t = dayjs(n.createdAt);
+    if (t.isSame(dayjs(), "day")) return "Hôm nay";
+    return t.isSame(yesterday, "day") ? "Hôm qua" : "Trước đó";
+  };
+  const sections = ["Hôm nay", "Hôm qua", "Trước đó"]
+    .map((title) => ({ title, data: list.filter((n) => groupOf(n) === title) }))
+    .filter((s) => s.data.length);
 
   // 3.13.4: bấm → màn chi tiết (nội dung đầy đủ + nút mở bản ghi liên quan); màn đó đánh dấu đã đọc
   const open = (n) =>
@@ -125,8 +126,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
     paddingBottom: spacing.sm,
-    ...textStyles.label,
-    color: colors.textSecondary,
+    ...textStyles.heading,
+    color: colors.text,
     backgroundColor: colors.background,
   },
 });

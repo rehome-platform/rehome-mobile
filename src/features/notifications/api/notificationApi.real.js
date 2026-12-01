@@ -1,4 +1,5 @@
 import { api, unwrap } from "@/lib/api/client";
+import { tidyMessage } from "../utils/tidyMessage";
 import { NOTIFICATION_TYPE as N } from "@/constants/notification";
 
 // Thông báo thật (API 114–116) cho Member và Tổ chức. Cùng hình dạng với notificationApi.mock.js.
@@ -22,7 +23,7 @@ const toNotification = (n) => ({
   id: n.id,
   type: n.type,
   title: n.title || TITLE[n.type] || "Thông báo",
-  body: n.message ?? "",
+  body: tidyMessage(n.message),
   isRead: !!n.isRead,
   createdAt: n.createdAt,
   targetType: n.targetType ?? null,

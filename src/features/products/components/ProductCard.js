@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { RemoteImage } from "@/components/ui/RemoteImage";
 import { Ionicons } from "@expo/vector-icons";
-import { colors, fonts, radius, spacing, textStyles } from "@/theme";
+import { colors, fonts, radius, shadow, spacing, textStyles } from "@/theme";
 import { discountPercent } from "@/utils/money";
 import { PriceTag } from "./PriceTag";
 import { FeaturedBadge } from "@/features/membership/components/FeaturedBadge";
@@ -73,18 +73,19 @@ export function ProductCard({ product, onPress, style, showMine = true }) {
 
 const styles = StyleSheet.create({
   card: {
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: colors.neutral,
-    borderRadius: radius.input,
+    ...shadow.card,
+    borderRadius: radius.card,
     backgroundColor: colors.surface,
   },
   pressed: { opacity: 0.85 },
   photo: {
     aspectRatio: 3 / 4,
+    overflow: "hidden", // bo góc trên của ảnh (thẻ không cắt để còn bóng)
+    borderTopLeftRadius: radius.card,
+    borderTopRightRadius: radius.card,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.neutral,
+    backgroundColor: colors.background,
   },
   off: {
     position: "absolute",

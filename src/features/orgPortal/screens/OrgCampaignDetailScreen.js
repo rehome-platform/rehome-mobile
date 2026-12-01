@@ -2,7 +2,6 @@ import { useCallback } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -10,6 +9,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { RemoteImage } from "@/components/ui/RemoteImage";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import dayjs from "dayjs";
@@ -191,8 +191,9 @@ export default function OrgCampaignDetailScreen() {
               accessibilityLabel="Xem ảnh bìa"
               style={StyleSheet.absoluteFill}
             >
-              <Image
-                source={{ uri: c.coverUrl }}
+              <RemoteImage
+                icon="heart-outline"
+              source={{ uri: c.coverUrl }}
                 style={StyleSheet.absoluteFill}
               />
             </Pressable>
