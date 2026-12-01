@@ -14,6 +14,7 @@ import {
   useLocalSearchParams,
 } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { Ionicons } from "@expo/vector-icons";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
 import { Screen } from "@/components/ui/Screen";
 import { AppHeader } from "@/components/ui/AppHeader";
@@ -21,6 +22,7 @@ import { Button } from "@/components/ui/Button";
 import { Stepper } from "@/components/ui/Stepper";
 import { NoteBox } from "@/components/ui/NoteBox";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorBox } from "@/components/ui/ErrorBox";
 import { useAuthStore } from "@/stores/authStore";
 import { showToast } from "@/utils/toast";
 import { consignmentApi } from "@/features/consignment/api/consignmentApi";
@@ -41,6 +43,7 @@ const leave = () =>
 // KG-02 / KG-03 · "Ký gửi món mới": Địa điểm (gần nhất lên đầu) → Món sẽ mang tới (thêm nhiều món)
 // → Xem lại & gửi. Mỗi món đã "Lưu món" là 1 nháp trên server; Gửi = POST /consignment-forms/submit cả lô
 // vào kho đã chọn (mỗi món một yêu cầu; món lỗi giữ lại kèm lý do để gửi lại).
+// ?drafts=1 (bấm "Gửi tiếp" ở tab Ký gửi) → vào thẳng bước Món để thấy ngay các món nháp.
 // Mở màn: có nháp cũ → tải về (lần trước thoát giữa chừng / tắt app). ?fromFormId=… → ký gửi lại yêu cầu cũ
 export default function CreateFormScreen() {
   const status = useAuthStore((s) => s.status);
@@ -54,7 +57,7 @@ export default function CreateFormScreen() {
   const removeItem = useConsignBatchStore((s) => s.removeItem);
   const reset = useConsignBatchStore((s) => s.reset);
   const saveItem = useConsignBatchStore((s) => s.saveItem);
-  const { fromFormId } = useLocalSearchParams();
+  const { fromFormId, drafts } = useLocalSearchParams();
 
   // "Ký gửi lại từ thông tin này" (yêu cầu bị từ chối / hết hạn): yêu cầu cũ đã có trong cache
   // (vừa xem ở màn chi tiết) → thành 1 món, chọn sẵn địa điểm cũ, mở luôn màn sửa món
@@ -74,11 +77,11 @@ export default function CreateFormScreen() {
 
   // Mở lại nháp đã lưu trên server (chưa có món nào trong lần gửi đang soạn). Chạy 1 lần
   const [restoring, setRestoring] = useState(false);
+  const [restoreError, setRestoreError] = useState(null);
   const restored = useRef(false);
-  useEffect(() => {
-    if (fromFormId || restored.current || items.length) return;
-    restored.current = true;
+  const restoreDrafts = () => {
     setRestoring(true);
+    setRestoreError(null);
     consignmentApi
       .getDrafts()
       .then((drafts) => {
@@ -86,11 +89,18 @@ export default function CreateFormScreen() {
         drafts.map(draftToItem).forEach(saveItem);
         showToast(`Đã mở lại ${drafts.length} món bạn lưu nháp`);
       })
-      .catch(() => {}) // không tải được nháp → vẫn tạo mới bình thường
+      // Không tải được nháp → báo + cho thử lại (nháp vẫn còn trên server), vẫn thêm món mới bình thường
+      .catch((e) => setRestoreError(e.message))
       .finally(() => setRestoring(false));
+  };
+  useEffect(() => {
+    if (fromFormId || restored.current || items.length) return;
+    restored.current = true;
+    restoreDrafts();
   }, [fromFormId]);
 
-  const [step, setStep] = useState(0);
+  const startStep = drafts ? 1 : 0;
+  const [step, setStep] = useState(startStep);
   const [sending, setSending] = useState(false);
   const [results, setResults] = useState({}); // key món → { ok, message }
   // Bước Xem lại: món BỎ tích (mặc định tích hết) → không gửi lần này, vẫn giữ nháp để lần sau gửi
@@ -119,33 +129,22 @@ export default function CreateFormScreen() {
     leave();
   };
 
-  // Xoá nháp trên server của các món (món chưa lưu nháp — ký gửi lại chưa bấm Lưu — không có draftId)
-  const deleteDrafts = (list) =>
-    Promise.allSettled(
-      list
-        .filter((i) => i.draftId)
-        .map((i) => consignmentApi.deleteDraft(i.draftId)),
-    );
-
-  // ← / Back Android: lùi 1 bước; ở bước đầu mà đã có món → hỏi: giữ nháp để lần sau gửi tiếp, hay xoá hết
+  // ← / Back Android: lùi 1 bước; ở bước đầu mà đã có món → xác nhận rời (nháp vẫn còn trên server).
+  // Xoá nháp là việc riêng, nằm ở bước Món → không đặt cạnh nút rời để khỏi bấm nhầm
   const onBack = useCallback(() => {
     if (sending) return;
-    if (step > 0) return go(step - 1);
+    if (step < startStep) return go(startStep);
+    if (step > startStep) return go(step - 1);
     if (!items.length) return quit();
+    const unsaved = items.filter((i) => !i.draftId).length;
     Alert.alert(
-      "Thoát lần ký gửi này?",
-      `${items.length} món đã được lưu nháp. Lần sau mở "Ký gửi món mới" để gửi tiếp.`,
+      unsaved ? "Rời đi?" : "Gửi sau?",
+      unsaved
+        ? `${unsaved} món chưa bấm Lưu món sẽ mất. Món đã lưu vẫn nằm trong nháp.`
+        : `${items.length} món đã lưu nháp, bạn gửi lúc nào cũng được.`,
       [
         { text: "Ở lại", style: "cancel" },
-        {
-          text: "Xoá nháp",
-          style: "destructive",
-          onPress: async () => {
-            await deleteDrafts(items);
-            quit();
-          },
-        },
-        { text: "Giữ nháp", onPress: quit },
+        { text: unsaved ? "Rời đi" : "Gửi sau", onPress: quit },
       ],
     );
   }, [step, items, sending]);
@@ -159,6 +158,36 @@ export default function CreateFormScreen() {
       return () => sub.remove();
     }, [onBack]),
   );
+
+  // Xoá hết nháp: món nào xoá được thì bỏ khỏi danh sách, món lỗi giữ lại
+  const [clearing, setClearing] = useState(false);
+  const confirmClear = () =>
+    Alert.alert(
+      `Xoá cả ${items.length} món?`,
+      "Các món này sẽ bị xoá khỏi nháp và không lấy lại được.",
+      [
+        { text: "Huỷ", style: "cancel" },
+        {
+          text: "Xoá hết",
+          style: "destructive",
+          onPress: async () => {
+            setClearing(true);
+            let failed = 0;
+            for (const item of items) {
+              try {
+                if (item.draftId)
+                  await consignmentApi.deleteDraft(item.draftId);
+                removeItem(item.key);
+              } catch {
+                failed += 1;
+              }
+            }
+            setClearing(false);
+            if (failed) showToast(`Chưa xoá được ${failed} món, bạn thử lại nhé`);
+          },
+        },
+      ],
+    );
 
   const confirmRemove = (item) =>
     Alert.alert("Xoá món này?", item.productName, [
@@ -239,20 +268,34 @@ export default function CreateFormScreen() {
   const footer = [
     <Button
       key="0"
-      title="Tiếp tục — thêm món"
+      title={
+        items.length
+          ? `Tiếp tục — ${items.length} món đang soạn`
+          : "Tiếp tục — thêm món"
+      }
       disabled={!warehouse}
       onPress={() => go(1)}
     />,
-    <Button
-      key="1"
-      title={
-        items.length
-          ? `Tiếp tục — xem lại (${items.length} món)`
-          : "Thêm ít nhất 1 món"
-      }
-      disabled={!items.length}
-      onPress={() => go(2)}
-    />,
+    // Chưa có món → nút chính là Thêm món (không để nút mờ không bấm được)
+    items.length ? (
+      <Button
+        key="1"
+        title={
+          warehouse
+            ? `Tiếp tục — xem lại (${items.length} món)`
+            : "Tiếp tục — chọn địa điểm"
+        }
+        disabled={clearing}
+        onPress={() => go(warehouse ? 2 : 0)}
+      />
+    ) : (
+      <Button
+        key="1-add"
+        title="+ Thêm món"
+        disabled={restoring}
+        onPress={() => router.push("/consign-forms/item")}
+      />
+    ),
     <Button
       key="2"
       title={
@@ -273,9 +316,7 @@ export default function CreateFormScreen() {
       header={
         <View>
           <AppHeader title="Ký gửi món mới" onBack={onBack} />
-          <View style={styles.stepper}>
-            <Stepper steps={STEPS} current={step} />
-          </View>
+          <Stepper steps={STEPS} current={step} />
         </View>
       }
       footer={footer}
@@ -294,13 +335,35 @@ export default function CreateFormScreen() {
       {step === 1 ? (
         <>
           <View style={styles.place}>
+            <Ionicons name="location" size={20} color={colors.primary} />
             <View style={styles.flex}>
               <Text style={styles.muted}>Mang tới</Text>
-              <Text style={styles.placeName}>{warehouse?.name}</Text>
+              <Text style={styles.placeName}>
+                {warehouse?.name ?? "Chưa chọn địa điểm"}
+              </Text>
             </View>
-            <Button title="Đổi" variant="text" onPress={() => go(0)} />
+            <Button
+              title={warehouse ? "Đổi" : "Chọn"}
+              variant="text"
+              onPress={() => go(0)}
+            />
           </View>
 
+          {items.length ? (
+            <View style={styles.pickHead}>
+              <Text style={[styles.title, styles.flex]}>
+                Món của bạn ({items.length})
+              </Text>
+              {items.length > 1 ? (
+                <Button
+                  title="Xoá hết"
+                  variant="text"
+                  loading={clearing}
+                  onPress={confirmClear}
+                />
+              ) : null}
+            </View>
+          ) : null}
           {items.length ? (
             items.map((item) => (
               <BatchItemCard
@@ -312,7 +375,7 @@ export default function CreateFormScreen() {
                     params: { key: item.key },
                   })
                 }
-                onRemove={() => confirmRemove(item)}
+                onRemove={clearing ? undefined : () => confirmRemove(item)}
               />
             ))
           ) : restoring ? (
@@ -325,11 +388,25 @@ export default function CreateFormScreen() {
             />
           )}
 
-          <Button
-            title="+ Thêm món"
-            variant="secondary"
-            onPress={() => router.push("/consign-forms/item")}
-          />
+          {restoreError ? (
+            <ErrorBox
+              message={`Chưa tải được món bạn lưu nháp: ${restoreError}`}
+            >
+              <Button
+                title="Thử lại"
+                variant="secondary"
+                loading={restoring}
+                onPress={restoreDrafts}
+              />
+            </ErrorBox>
+          ) : null}
+          {items.length ? (
+            <Button
+              title="+ Thêm món"
+              variant="secondary"
+              onPress={() => router.push("/consign-forms/item")}
+            />
+          ) : null}
           {pending.data ? (
             <Text style={styles.hint}>
               Bạn đang có {pending.data} yêu cầu chờ duyệt. ReHome giới hạn số
@@ -389,11 +466,6 @@ export default function CreateFormScreen() {
 }
 
 const styles = StyleSheet.create({
-  stepper: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.sm,
-    backgroundColor: colors.surface,
-  },
   content: { gap: spacing.lg },
   flex: { flex: 1 },
   title: { ...textStyles.heading, color: colors.text },
@@ -405,7 +477,15 @@ const styles = StyleSheet.create({
     fontFamily: fonts.medium,
     color: colors.error,
   },
-  place: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  place: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    paddingLeft: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
+  },
   placeName: {
     ...textStyles.body,
     fontFamily: fonts.semibold,

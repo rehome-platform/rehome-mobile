@@ -1,4 +1,5 @@
 import axios from "axios";
+import { applyWording } from "./wording";
 import { jwtDecode } from "jwt-decode";
 import { ENV } from "@/config/env";
 import { tokenStorage } from "@/lib/storage/tokenStorage";
@@ -67,7 +68,10 @@ export async function getFreshAccessToken() {
 }
 
 api.interceptors.response.use(
-  (res) => res,
+  (res) => {
+    applyWording(res.data);
+    return res;
+  },
   async (error) => {
     const original = error.config;
 

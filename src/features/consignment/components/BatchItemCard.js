@@ -7,6 +7,22 @@ import { conditionLabel } from "@/constants/consignItem";
 import { orderedPhotos } from "@/features/consignment/utils/consignItem";
 import { Checkbox } from "@/components/ui/Checkbox";
 
+// Nút chữ + biểu tượng ở chân thẻ, vùng bấm cao 44 (icon nhỏ ở góc khó bấm trúng)
+function Action({ icon, title, danger, onPress }) {
+  const color = danger ? colors.error : colors.primary;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${title} món`}
+      style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+    >
+      <Ionicons name={icon} size={18} color={color} />
+      <Text style={[styles.actionText, { color }]}>{title}</Text>
+    </Pressable>
+  );
+}
+
 // Một món trong "lần gửi": ảnh đại diện, tên, danh mục · thương hiệu, size · tình trạng, giá.
 // onEdit / onRemove không truyền → ẩn nút (bước Xem lại). result = { ok, message } sau khi gửi lỗi.
 // onToggle có → ô tích bên trái (bước Xem lại: chọn món nào gửi lần này), bấm cả thẻ cũng đổi tích
@@ -29,9 +45,9 @@ export function BatchItemCard({
 
   return (
     <Pressable
-      onPress={onToggle}
-      disabled={!onToggle}
-      accessibilityRole={onToggle ? "checkbox" : undefined}
+      onPress={onToggle ?? onEdit}
+      disabled={!onToggle && !onEdit}
+      accessibilityRole={onToggle ? "checkbox" : onEdit ? "button" : undefined}
       accessibilityState={onToggle ? { checked: !!selected } : undefined}
       style={[
         styles.card,
@@ -49,11 +65,8 @@ export function BatchItemCard({
             />
           </View>
         ) : null}
-        {thumb ? (
-          <RemoteImage source={{ uri: thumb }} style={styles.thumb} />
-        ) : (
-          <View style={[styles.thumb, styles.thumbEmpty]} />
-        )}
+        {/* Không có ảnh / ảnh lỗi → biểu tượng áo */}
+        <RemoteImage source={{ uri: thumb }} style={styles.thumb} />
         <View style={styles.body}>
           <Text style={styles.name} numberOfLines={2}>
             {item.productName}
@@ -74,39 +87,18 @@ export function BatchItemCard({
           {meta ? <Text style={styles.meta}>{meta}</Text> : null}
           <Text style={styles.price}>{formatVnd(item.desiredPrice)}</Text>
         </View>
-        {onEdit || onRemove ? (
-          <View style={styles.actions}>
-            {onEdit ? (
-              <Pressable
-                onPress={onEdit}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel="Sửa món"
-              >
-                <Ionicons
-                  name="create-outline"
-                  size={22}
-                  color={colors.primary}
-                />
-              </Pressable>
-            ) : null}
-            {onRemove ? (
-              <Pressable
-                onPress={onRemove}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel="Xoá món"
-              >
-                <Ionicons
-                  name="trash-outline"
-                  size={22}
-                  color={colors.textSecondary}
-                />
-              </Pressable>
-            ) : null}
-          </View>
-        ) : null}
       </View>
+      {onEdit || onRemove ? (
+        <View style={styles.actions}>
+          {onEdit ? (
+            <Action icon="create-outline" title="Sửa" onPress={onEdit} />
+          ) : null}
+          {onEdit && onRemove ? <View style={styles.sep} /> : null}
+          {onRemove ? (
+            <Action icon="trash-outline" title="Xoá" danger onPress={onRemove} />
+          ) : null}
+        </View>
+      ) : null}
       {failed ? (
         <Text style={styles.error}>Chưa gửi được: {result.message}</Text>
       ) : null}
@@ -122,8 +114,8 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: spacing.xs,
     paddingVertical: 2,
-    borderRadius: 4,
-    backgroundColor: colors.neutral,
+    borderRadius: radius.pill,
+    backgroundColor: colors.highlight,
   },
   draftText: {
     ...textStyles.caption,
@@ -143,12 +135,27 @@ const styles = StyleSheet.create({
   check: { justifyContent: "center" },
   row: { flexDirection: "row", gap: spacing.md },
   thumb: { width: 72, height: 72, borderRadius: radius.input },
-  thumbEmpty: { backgroundColor: colors.neutral },
   body: { flex: 1, gap: 2 },
   name: { ...textStyles.body, fontFamily: fonts.semibold, color: colors.text },
   meta: { ...textStyles.caption, color: colors.textSecondary },
   price: { ...textStyles.body, fontFamily: fonts.bold, color: colors.primary },
-  actions: { justifyContent: "space-between", alignItems: "center" },
+  actions: {
+    flexDirection: "row",
+    marginBottom: -spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.neutral,
+  },
+  action: {
+    flex: 1,
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.xs,
+  },
+  actionText: { ...textStyles.body, fontFamily: fonts.semibold },
+  sep: { width: 1, marginVertical: spacing.sm, backgroundColor: colors.neutral },
+  pressed: { opacity: 0.6 },
   error: {
     ...textStyles.caption,
     fontFamily: fonts.medium,

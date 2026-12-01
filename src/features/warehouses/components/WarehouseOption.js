@@ -1,9 +1,11 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
+import { formatNumber } from "@/utils/money";
 
-// 2.3 → "2,3 km" (dấu phẩy thập phân kiểu Việt)
-const formatKm = (km) => `${km.toFixed(1).replace(".", ",")} km`;
+// 2.3 → "2,3 km" (dấu phẩy thập phân kiểu Việt); từ 100 km bỏ số lẻ: "1.143 km"
+const formatKm = (km) =>
+  `${km >= 100 ? formatNumber(km) : km.toFixed(1).replace(".", ",")} km`;
 
 // Một kho trong WarehousePicker. multiple: ô tích vuông (chọn nhiều); không thì nút tròn (chọn một).
 // disabled: mờ, không bấm được (vd kho đã có đơn chờ lấy khi sửa chiến dịch) + dòng lý do disabledNote

@@ -8,6 +8,8 @@ import {
 } from "react-native";
 import { RemoteImage } from "@/components/ui/RemoteImage";
 import { router, useLocalSearchParams } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { StatusChip } from "@/components/ui/StatusChip";
 import dayjs from "dayjs";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
 import { Screen } from "@/components/ui/Screen";
@@ -36,10 +38,13 @@ import { usePhotoViewer } from "@/components/ui/PhotoViewer";
 const goBack = () =>
   router.canGoBack() ? router.back() : router.replace("/community");
 
-function Section({ title, children }) {
+function Section({ icon, title, children }) {
   return (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
+    <View style={styles.card}>
+      <View style={styles.cardHead}>
+        <Ionicons name={icon} size={18} color={colors.primary} />
+        <Text style={styles.sectionTitle}>{title}</Text>
+      </View>
       {children}
     </View>
   );
@@ -124,7 +129,9 @@ export default function CampaignScreen() {
   const open = isCampaignOpen(c);
   const org = c.organization;
 
+  const left = campaignDaysLeft(c);
   const places = c.places ?? [];
+  const atReHome = places.some((p) => p.key !== "own"); // có điểm ký gửi ReHome nhận giúp
   // Một nơi nhận → nút Chỉ đường ở chân màn như cũ; nhiều nơi → mỗi nơi có "Chỉ đường" riêng ở mục bên dưới
   const footer = open ? (
     <View style={styles.footer}>
@@ -152,103 +159,129 @@ export default function CampaignScreen() {
         />
       </View>
       <Text style={styles.caption}>
-        Bạn tự mang đồ tới — ReHome không vận chuyển và không nhận đồ hộ.
+        {atReHome
+          ? "Bạn tự mang đồ tới. Ở điểm ký gửi, ReHome nhận giúp và bàn giao cho tổ chức."
+          : "Bạn tự mang đồ tới địa chỉ của tổ chức."}
       </Text>
     </View>
   ) : null;
 
   return (
     <Screen onRefresh={refreshActive} scroll padded={false} header={header} footer={footer}>
-      <View style={styles.cover}>
-        {c.coverUrl ? (
-          <Pressable
-            onPress={() => openPhoto([c.coverUrl])}
-            accessibilityRole="imagebutton"
-            accessibilityLabel="Xem ảnh bìa"
+      {/* Có ảnh bìa → ảnh 16:9 bấm xem to; không có → dải thấp có biểu tượng, không chiếm nửa màn hình trống */}
+      {c.coverUrl ? (
+        <Pressable
+          onPress={() => openPhoto([c.coverUrl])}
+          accessibilityRole="imagebutton"
+          accessibilityLabel="Xem ảnh bìa"
+          style={styles.cover}
+        >
+          <RemoteImage
+            source={{ uri: c.coverUrl }}
+            icon="heart-outline"
+            iconSize={40}
             style={StyleSheet.absoluteFill}
-          >
-            <RemoteImage
-              source={{ uri: c.coverUrl }}
-              icon="heart-outline"
-              iconSize={40}
-              style={StyleSheet.absoluteFill}
-            />
-          </Pressable>
-        ) : null}
-        <Text style={[styles.tag, !open && styles.tagClosed]}>
-          {open ? "ĐANG NHẬN ĐỒ" : "ĐÃ ĐÓNG"}
-        </Text>
-      </View>
+          />
+        </Pressable>
+      ) : (
+        <View style={styles.noCover}>
+          <Ionicons name="heart" size={40} color={colors.onPrimary} />
+        </View>
+      )}
 
       <View style={styles.body}>
-        <Text style={styles.title}>{campaignTitleOf(c)}</Text>
-        {org ? (
-          <Pressable
-            onPress={() => router.push(`/organizations/${org.id}`)}
-            accessibilityRole="button"
-            style={styles.orgRow}
-          >
-            <Avatar
-              uri={org.logoUrl}
-              name={org.displayName}
-              size={32}
-              initialOf="first"
+        <View style={styles.card}>
+          <View style={styles.statusRow}>
+            <StatusChip
+              label={open ? "Đang nhận đồ" : "Đã đóng"}
+              tone={open ? "success" : "neutral"}
             />
-            <Text style={styles.text}>{org.displayName}</Text>
-            {org.verified ? <VerifiedBadge /> : null}
-          </Pressable>
-        ) : null}
+            {open ? (
+              <StatusChip
+                label={left > 0 ? `Còn ${left} ngày` : "Hết hạn hôm nay"}
+                tone={left <= 3 ? "warning" : "neutral"}
+              />
+            ) : null}
+          </View>
+          <Text style={styles.title}>{campaignTitleOf(c)}</Text>
+          {org ? (
+            <Pressable
+              onPress={() => router.push(`/organizations/${org.id}`)}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.orgRow,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Avatar
+                uri={org.logoUrl}
+                name={org.displayName}
+                size={40}
+                initialOf="first"
+              />
+              <View style={styles.flex}>
+                <Text style={styles.strong}>{org.displayName}</Text>
+                {org.verified ? <VerifiedBadge /> : null}
+              </View>
+              <Ionicons
+                name="chevron-forward"
+                size={18}
+                color={colors.textSecondary}
+              />
+            </Pressable>
+          ) : null}
+        </View>
 
-        <Section title={open ? "NHẬN ĐỒ TỚI HẾT" : "ĐÃ ĐÓNG"}>
+        <Section
+          icon="calendar-outline"
+          title={open ? "Nhận đồ tới hết" : "Đã đóng ngày"}
+        >
           <Text style={styles.big}>
             {dayjs(c.endTime).format("DD/MM/YYYY")}
           </Text>
-          {open ? (
-            <Text style={styles.muted}>
-              Còn {Math.max(0, campaignDaysLeft(c))} ngày
-            </Text>
-          ) : null}
         </Section>
 
         {c.preferredItemTypes?.length ? (
-          <Section title="LOẠI ĐỒ ĐANG CẦN">
+          <Section icon="shirt-outline" title="Loại đồ đang cần">
             <View style={styles.chips}>
               {c.preferredItemTypes.map((t) => (
-                <Text key={t} style={styles.chip}>
-                  {t}
-                </Text>
+                <StatusChip key={t} label={t} tone="info" />
               ))}
             </View>
           </Section>
         ) : null}
 
-        <Section title="MÔ TẢ">
-          <Text style={styles.text}>{c.description}</Text>
-        </Section>
+        {c.description ? (
+          <Section icon="document-text-outline" title="Mô tả">
+            <Text style={styles.text}>{c.description}</Text>
+          </Section>
+        ) : null}
 
-        {/* Nơi nhận của CHIẾN DỊCH: địa chỉ riêng tổ chức và / hoặc các kho ReHome; không bản đồ trong app (A13) */}
-        <Section title="MANG ĐỒ TỚI ĐÂU">
-          {places.map((pl) => (
-            <View key={pl.key} style={styles.place}>
-              <View style={styles.placeHead}>
-                <Text style={[styles.strong, styles.flex]}>{pl.title}</Text>
-                {open && places.length > 1 ? (
-                  <Text
-                    style={styles.link}
-                    onPress={() => Linking.openURL(mapsUrl(pl))}
-                    accessibilityRole="link"
-                  >
-                    Chỉ đường
-                  </Text>
+        {/* Nơi nhận của CHIẾN DỊCH: địa chỉ riêng tổ chức và / hoặc các điểm ký gửi ReHome; không bản đồ trong app (A13) */}
+        {places.length ? (
+          <Section icon="location-outline" title="Mang đồ tới đâu">
+            {places.map((pl) => (
+              <View key={pl.key} style={styles.place}>
+                <View style={styles.placeHead}>
+                  <Text style={[styles.strong, styles.flex]}>{pl.title}</Text>
+                  {open && places.length > 1 ? (
+                    <Text
+                      style={styles.link}
+                      onPress={() => Linking.openURL(mapsUrl(pl))}
+                      accessibilityRole="link"
+                    >
+                      Chỉ đường
+                    </Text>
+                  ) : null}
+                </View>
+                {pl.address ? (
+                  <Text style={styles.text}>{pl.address}</Text>
                 ) : null}
+                {pl.hours ? <Text style={styles.muted}>{pl.hours}</Text> : null}
               </View>
-              {pl.address ? (
-                <Text style={styles.text}>{pl.address}</Text>
-              ) : null}
-              {pl.hours ? <Text style={styles.muted}>{pl.hours}</Text> : null}
-            </View>
-          ))}
-        </Section>
+            ))}
+          </Section>
+        ) : null}
       </View>
       {viewer}
     </Screen>
@@ -258,31 +291,32 @@ export default function CampaignScreen() {
 const styles = StyleSheet.create({
   loading: { marginTop: spacing.xxl },
   flex: { flex: 1 },
-  cover: { aspectRatio: 16 / 9, backgroundColor: colors.neutral },
-  tag: {
-    position: "absolute",
-    top: spacing.sm,
-    left: spacing.sm,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: 4,
-    overflow: "hidden",
-    ...textStyles.label,
-    fontFamily: fonts.bold,
-    color: colors.surface,
+  cover: { aspectRatio: 16 / 9, backgroundColor: colors.highlight },
+  noCover: {
+    height: 96,
+    alignItems: "center",
+    justifyContent: "center",
     backgroundColor: colors.primary,
   },
-  tagClosed: { backgroundColor: colors.textSecondary },
-  body: { gap: spacing.lg, padding: spacing.lg },
-  title: { ...textStyles.title, color: colors.text },
-  orgRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  section: {
-    gap: spacing.xs,
-    paddingTop: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.neutral,
+  body: { gap: spacing.md, padding: spacing.lg },
+  card: {
+    gap: spacing.sm,
+    padding: spacing.lg,
+    borderWidth: 1,
+    borderColor: colors.neutral,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
   },
-  sectionTitle: { ...textStyles.label, color: colors.textSecondary },
+  cardHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  statusRow: { flexDirection: "row", gap: spacing.sm },
+  title: { ...textStyles.title, color: colors.text },
+  orgRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  pressed: { opacity: 0.7 },
+  sectionTitle: {
+    ...textStyles.body,
+    fontFamily: fonts.semibold,
+    color: colors.textSecondary,
+  },
   big: { ...textStyles.heading, color: colors.text },
   text: { ...textStyles.body, color: colors.text },
   strong: {
@@ -292,22 +326,11 @@ const styles = StyleSheet.create({
   },
   muted: { ...textStyles.caption, color: colors.textSecondary },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  chip: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderWidth: 1,
-    borderColor: colors.neutral,
-    borderRadius: radius.input,
-    ...textStyles.caption,
-    color: colors.text,
-  },
   place: {
     gap: 2,
     padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.neutral,
     borderRadius: radius.input,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.background,
   },
   placeHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   link: {

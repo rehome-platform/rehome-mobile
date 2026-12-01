@@ -110,7 +110,8 @@ function StageTabs({ tabs, value, onChange, stages }) {
 
 // "Đồ ký gửi của tôi": mỗi dòng là MỘT MÓN, chia tab theo hành trình
 // (yêu cầu dùng FormCard, sản phẩm dùng ProductCard — cả hai đều có ảnh, giá, việc cần làm)
-export function MyConsignSection() {
+// banner: dải nhắc (món nháp, món hỏng) hiện đầu danh sách ở mọi tab
+export function MyConsignSection({ banner }) {
   const query = useMyConsignItems();
   const { stages } = query;
   const [picked, setPicked] = useState(null); // null = chưa bấm tab nào
@@ -148,10 +149,9 @@ export function MyConsignSection() {
   const total = Object.values(stages).reduce((n, l) => n + l.length, 0);
   const pendingCount = stages[G.PENDING].length;
 
-  // Chỉ hai tab này có dải gợi ý gói thành viên
-  const hasHint = tab === G.PENDING || tab === G.SELLING;
-  const header = hasHint ? (
+  const header = (
     <View style={styles.header}>
+      {banner}
       {/* Mức tối đa theo gói thành viên (GET /memberships/me → consignmentForms) + gợi ý nâng cấp khi đủ mức */}
       {tab === G.PENDING ? (
         <ConsignMembershipHint kind="pending" pendingCount={pendingCount} />
@@ -163,7 +163,7 @@ export function MyConsignSection() {
         />
       ) : null}
     </View>
-  ) : null;
+  );
 
   return (
     <View style={styles.flex}>
@@ -191,6 +191,7 @@ export function MyConsignSection() {
           )
         }
         ListHeaderComponent={header}
+        ListHeaderComponentStyle={styles.listHeader}
         ListEmptyComponent={
           total === 0 ? (
             <EmptyState
@@ -225,7 +226,8 @@ export function MyConsignSection() {
 
 const styles = StyleSheet.create({
   list: { flexGrow: 1, padding: spacing.lg },
-  header: { gap: spacing.md, marginBottom: spacing.md },
+  header: { gap: spacing.md },
+  listHeader: { marginBottom: spacing.md },
   flex: { flex: 1 },
   tabBar: {
     flexGrow: 0,

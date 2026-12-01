@@ -68,8 +68,8 @@ export function BrandPicker({ value, onChange }) {
         <ChipGroup options={popular} value={value} onChange={pick} />
       ) : null}
       <SelectField
-        label="Thương hiệu khác"
-        placeholder="Tìm thương hiệu"
+        label="Tìm trong tất cả thương hiệu"
+        placeholder="Gõ tên thương hiệu"
         searchable
         options={options}
         loading={brands.isPending}
@@ -77,7 +77,7 @@ export function BrandPicker({ value, onChange }) {
         onChange={pick}
       />
       <Text style={styles.hint}>
-        Không rõ hoặc không có trong danh sách? Chọn chip "Khác".
+        Không rõ hoặc không thấy thương hiệu? Chọn "Khác".
       </Text>
     </View>
   );

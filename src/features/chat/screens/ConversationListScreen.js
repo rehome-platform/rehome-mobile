@@ -10,7 +10,8 @@ import {
 import { SearchBar } from "@/components/ui/SearchBar";
 import { matchesSearch } from "@/utils/search";
 import { Redirect, router } from "expo-router";
-import { colors, radius, spacing, textStyles } from "@/theme";
+import { Ionicons } from "@expo/vector-icons";
+import { colors, spacing, textStyles } from "@/theme";
 import { Screen } from "@/components/ui/Screen";
 import { AppHeader } from "@/components/ui/AppHeader";
 import { BellButton } from "@/features/notifications/components/BellButton";
@@ -91,8 +92,8 @@ export default function ConversationListScreen({ viewer = "member" }) {
           onChangeText={setKeyword}
           placeholder={
             isOrg
-              ? "Tìm theo tên người nhắn, nội dung…"
-              : "Tìm địa điểm ký gửi, tổ chức, nội dung…"
+              ? "Tìm tên, nội dung…"
+              : "Tìm tin nhắn…"
           }
         />
       </View>
@@ -114,11 +115,18 @@ export default function ConversationListScreen({ viewer = "member" }) {
         ListEmptyComponent={empty}
         ListFooterComponent={
           list.length && !keyword ? (
-            <Text style={styles.note}>
-              {isOrg
-                ? "Tổ chức không tự nhắn trước — hội thoại chỉ mở khi Member bấm Nhắn tin."
-                : "Hội thoại với tổ chức chỉ xuất hiện sau khi bạn bấm Nhắn tin ở trang tổ chức."}
-            </Text>
+            <View style={styles.note}>
+              <Ionicons
+                name="information-circle-outline"
+                size={18}
+                color={colors.textSecondary}
+              />
+              <Text style={styles.noteText}>
+                {isOrg
+                  ? "Tổ chức không tự nhắn trước. Hội thoại mở khi Member bấm Nhắn tin."
+                  : "Muốn nhắn tổ chức mới? Vào trang tổ chức rồi bấm Nhắn tin."}
+              </Text>
+            </View>
           ) : null
         }
         contentContainerStyle={styles.list}
@@ -151,10 +159,13 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   note: {
-    margin: spacing.lg,
-    padding: spacing.md,
-    borderRadius: radius.input,
-    backgroundColor: colors.highlight,
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: spacing.xs,
+    padding: spacing.lg,
+  },
+  noteText: {
+    flexShrink: 1,
     ...textStyles.caption,
     color: colors.textSecondary,
   },

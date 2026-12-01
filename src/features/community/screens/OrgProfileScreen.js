@@ -15,6 +15,7 @@ import { refreshActive } from "@/lib/query/refresh";
 import { AppHeader } from "@/components/ui/AppHeader";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
+import { formatNumber } from "@/utils/money";
 import { ChipGroup } from "@/components/ui/ChipGroup";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorBox } from "@/components/ui/ErrorBox";
@@ -130,82 +131,98 @@ export default function OrgProfileScreen() {
 
   return (
     <Screen onRefresh={refreshActive} scroll header={header} contentStyle={styles.content}>
-      <View style={styles.head}>
-        <Avatar
-          uri={o.logoUrl}
-          name={o.displayName}
-          size={64}
-          initialOf="first"
-          viewable
-        />
-        <View style={styles.flex}>
-          <Text style={styles.name}>{o.displayName}</Text>
-          <VerifiedBadge />
-          <Text style={styles.muted}>{orgSubtitle(o)}</Text>
-        </View>
-      </View>
-
-      <View style={styles.actions}>
-        <Button
-          title={o.isFollowing ? "Đang theo dõi" : "Theo dõi"}
-          variant={o.isFollowing ? "secondary" : "primary"}
-          onPress={() =>
-            isAuthed
-              ? toggleFollow.mutate({ orgId: id, following: o.isFollowing })
-              : needLogin()
-          }
-          style={styles.flex}
-        />
-        {/* Tạo / lấy hội thoại cần gọi BE → hiện đang tải, tránh bấm nhầm nút khác rồi mới bị chuyển màn */}
-        <Button
-          title="Nhắn tin"
-          variant="secondary"
-          loading={isOpening}
-          onPress={() =>
-            openChat({
-              type: CONVERSATION_TYPE.MEMBER_ORGANIZATION,
-              counterpartId: id,
-              from: here,
-            })
-          }
-          style={styles.flex}
-        />
-      </View>
-
-      {o.description ? <Text style={styles.text}>{o.description}</Text> : null}
-
-      <View style={styles.info}>
-        <View style={styles.infoRow}>
-          <Text style={styles.muted}>Nhận đồ tại</Text>
-          <Text style={[styles.strong, styles.flexRight]}>{point.address}</Text>
-        </View>
-        {point.receivingHours ? (
-          <View style={styles.infoRow}>
-            <Text style={styles.muted}>Giờ nhận</Text>
-            <Text style={[styles.text, styles.flexRight]}>
-              {point.receivingHours}
-            </Text>
+      <View style={styles.card}>
+        <View style={styles.head}>
+          <Avatar
+            uri={o.logoUrl}
+            name={o.displayName}
+            size={72}
+            initialOf="first"
+            viewable
+          />
+          <View style={styles.flex}>
+            <Text style={styles.name}>{o.displayName}</Text>
+            <VerifiedBadge />
+            <Text style={styles.muted}>{orgSubtitle(o)}</Text>
           </View>
-        ) : null}
-        {o.followerCount != null ? (
-          <View style={styles.infoRow}>
-            <Text style={styles.muted}>Người theo dõi</Text>
-            <Text style={styles.text}>
-              {o.followerCount.toLocaleString("vi-VN")}
-            </Text>
-          </View>
-        ) : null}
-        {point.address ? (
-          <Pressable
-            style={({ pressed }) => [styles.direction, pressed && styles.pressed]}
-            accessibilityRole="link"
-            onPress={() => Linking.openURL(mapsUrl(point))}
-          >
-            <Ionicons name="navigate-outline" size={18} color={colors.primary} />
-            <Text style={styles.directionText}>Chỉ đường</Text>
-          </Pressable>
+        </View>
+
+        <View style={styles.stats}>
+          <Stat value={o.followerCount} label="Theo dõi" />
+          <Stat
+            value={o.campaignCount ?? campaignList.length}
+            label="Chiến dịch"
+          />
+          <Stat value={o.postCount ?? postList.length} label="Bài viết" />
+        </View>
+
+        <View style={styles.actions}>
+          <Button
+            title={o.isFollowing ? "Đang theo dõi" : "Theo dõi"}
+            variant={o.isFollowing ? "neutral" : "primary"}
+            icon={
+              <Ionicons
+                name={o.isFollowing ? "checkmark" : "add"}
+                size={18}
+                color={o.isFollowing ? colors.text : colors.onPrimary}
+              />
+            }
+            onPress={() =>
+              isAuthed
+                ? toggleFollow.mutate({ orgId: id, following: o.isFollowing })
+                : needLogin()
+            }
+            style={styles.actionBtn}
+          />
+          {/* Tạo / lấy hội thoại cần gọi BE → hiện đang tải, tránh bấm nhầm nút khác rồi mới bị chuyển màn */}
+          <Button
+            title="Nhắn tin"
+            variant={o.isFollowing ? "primary" : "secondary"}
+            loading={isOpening}
+            onPress={() =>
+              openChat({
+                type: CONVERSATION_TYPE.MEMBER_ORGANIZATION,
+                counterpartId: id,
+                from: here,
+              })
+            }
+            style={styles.actionBtn}
+          />
+        </View>
+
+        {o.description ? (
+          <Text style={styles.text}>{o.description}</Text>
         ) : null}
       </View>
+
+      {point.address || point.receivingHours ? (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Nơi nhận đồ</Text>
+          {point.address ? (
+            <InfoLine icon="location-outline" text={point.address} />
+          ) : null}
+          {point.receivingHours ? (
+            <InfoLine icon="time-outline" text={point.receivingHours} />
+          ) : null}
+          {point.address ? (
+            <Pressable
+              style={({ pressed }) => [
+                styles.direction,
+                pressed && styles.pressed,
+              ]}
+              accessibilityRole="link"
+              onPress={() => Linking.openURL(mapsUrl(point))}
+            >
+              <Ionicons
+                name="navigate-outline"
+                size={18}
+                color={colors.primary}
+              />
+              <Text style={styles.directionText}>Chỉ đường</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
 
       <ChipGroup options={chips} value={tab} onChange={setTab} />
 
@@ -257,20 +274,54 @@ export default function OrgProfileScreen() {
   );
 }
 
+// Số liệu dưới tên tổ chức. BE chưa trả số → ẩn ô đó
+function Stat({ value, label }) {
+  if (value == null) return null;
+  return (
+    <View style={styles.stat}>
+      <Text style={styles.statValue}>{formatNumber(value) || "0"}</Text>
+      <Text style={styles.muted}>{label}</Text>
+    </View>
+  );
+}
+
+function InfoLine({ icon, text }) {
+  return (
+    <View style={styles.infoLine}>
+      <Ionicons name={icon} size={18} color={colors.primary} />
+      <Text style={[styles.text, styles.flex]}>{text}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   loading: { marginTop: spacing.xxl },
   content: { gap: spacing.lg },
   flex: { flex: 1, gap: 2 },
+  card: {
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderColor: colors.neutral,
+    backgroundColor: colors.surface,
+  },
+  cardTitle: { ...textStyles.heading, color: colors.text },
+  stats: {
+    flexDirection: "row",
+    paddingVertical: spacing.sm,
+    borderRadius: radius.input,
+    backgroundColor: colors.background,
+  },
+  stat: { flex: 1, alignItems: "center" },
+  statValue: { ...textStyles.heading, fontFamily: fonts.bold, color: colors.text },
+  actionBtn: { flex: 1, paddingHorizontal: spacing.sm },
+  infoLine: { flexDirection: "row", gap: spacing.sm },
   head: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   name: { ...textStyles.title, color: colors.text },
   actions: { flexDirection: "row", gap: spacing.md },
   text: { ...textStyles.body, color: colors.text },
   muted: { ...textStyles.caption, color: colors.textSecondary },
-  strong: {
-    ...textStyles.body,
-    fontFamily: fonts.semibold,
-    color: colors.text,
-  },
   direction: {
     flexDirection: "row",
     alignItems: "center",
@@ -286,20 +337,6 @@ const styles = StyleSheet.create({
     color: colors.primary,
   },
   pressed: { opacity: 0.7 },
-  info: {
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.neutral,
-    borderRadius: radius.input,
-    backgroundColor: colors.surface,
-  },
-  infoRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: spacing.md,
-  },
-  flexRight: { flex: 1, textAlign: "right" },
   empty: {
     ...textStyles.body,
     color: colors.textSecondary,

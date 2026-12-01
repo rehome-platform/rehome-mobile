@@ -23,13 +23,11 @@ export function OrgCampaignCard({ campaign: c, onPress }) {
     >
       <View style={styles.top}>
         <View style={styles.thumb}>
-          {c.coverUrl ? (
-            <RemoteImage
+          <RemoteImage
               icon="heart-outline"
               source={{ uri: c.coverUrl }}
               style={StyleSheet.absoluteFill}
             />
-          ) : null}
         </View>
         <View style={styles.info}>
           <Text style={styles.title} numberOfLines={2}>
