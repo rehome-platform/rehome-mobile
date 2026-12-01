@@ -26,6 +26,7 @@ import {
   suggestName,
 } from "@/features/consignment/utils/consignItem";
 import { ERROR_CODES } from "@/constants/errorCodes";
+import { showToast } from "@/utils/toast";
 import { saveItemDraft } from "@/features/consignment/utils/consignDraft";
 import { CategoryPicker } from "../components/CategoryPicker";
 import { BrandPicker } from "../components/BrandPicker";
@@ -156,6 +157,7 @@ export default function ItemEditorScreen() {
         draftId: editing?.draftId,
       });
       saveItem(saved);
+      showToast("Đã lưu nháp món này");
       leave();
     } catch (e) {
       // Ảnh mặt trước / mặt sau không phải quần áo → về bước Ảnh để chụp lại
@@ -203,9 +205,7 @@ export default function ItemEditorScreen() {
       header={
         <View>
           <AppHeader title={editing ? "Sửa món" : "Thêm món"} onBack={onBack} />
-          <View style={styles.stepper}>
-            <Stepper steps={STEPS} current={step} />
-          </View>
+          <Stepper steps={STEPS} current={step} />
         </View>
       }
       footer={footer}
@@ -345,11 +345,6 @@ export default function ItemEditorScreen() {
 }
 
 const styles = StyleSheet.create({
-  stepper: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.sm,
-    backgroundColor: colors.surface,
-  },
   content: { gap: spacing.lg },
   summary: { ...textStyles.label, color: colors.textSecondary },
   field: { gap: spacing.sm },

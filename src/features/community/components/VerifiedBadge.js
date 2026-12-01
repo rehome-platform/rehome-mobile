@@ -3,11 +3,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { colors, fonts, textStyles } from "@/theme";
 
 // Nhãn "Đã xác minh" cạnh tên tổ chức (chỉ tổ chức VERIFIED mới hiện ở Cộng đồng)
-export function VerifiedBadge() {
+// compact: chỉ dấu tích (chỗ hẹp như danh sách tin nhắn)
+export function VerifiedBadge({ compact = false }) {
   return (
-    <View style={styles.badge}>
-      <Ionicons name="checkmark-circle" size={14} color={colors.primary} />
-      <Text style={styles.text}>Đã xác minh</Text>
+    <View style={styles.badge} accessibilityLabel="Đã xác minh">
+      <Ionicons name="checkmark-circle" size={compact ? 16 : 14} color={colors.primary} />
+      {compact ? null : <Text style={styles.text}>Đã xác minh</Text>}
     </View>
   );
 }

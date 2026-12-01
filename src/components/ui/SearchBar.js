@@ -45,8 +45,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderWidth: 1,
     borderColor: colors.neutral,
-    borderRadius: radius.input,
-    backgroundColor: colors.surface,
+    borderRadius: radius.pill,
+    backgroundColor: colors.background,
   },
   input: {
     flex: 1,

@@ -24,13 +24,11 @@ export function CampaignCard({ campaign: c, onPress, showOrg = true }) {
       ]}
     >
       <View style={styles.thumb}>
-        {c.coverUrl ? (
-          <RemoteImage
+        <RemoteImage
             source={{ uri: c.coverUrl }}
             icon="heart-outline"
             style={StyleSheet.absoluteFill}
           />
-        ) : null}
       </View>
       <View style={styles.info}>
         <StatusChip

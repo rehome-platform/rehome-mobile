@@ -23,7 +23,7 @@ export function ConversationRow({ conv, onPress, viewer = "member" }) {
     >
       {isWarehouse(conv) ? (
         <View style={styles.whIcon}>
-          <Ionicons name="business-outline" size={24} color={colors.primary} />
+          <Ionicons name="storefront-outline" size={24} color={colors.primary} />
         </View>
       ) : (
         <Avatar
@@ -41,9 +41,14 @@ export function ConversationRow({ conv, onPress, viewer = "member" }) {
           {viewer === "org" ? (
             <StatusChip label="Thành viên" style={styles.chip} />
           ) : isWarehouse(conv) ? (
-            <StatusChip label="ReHome" tone="success" style={styles.chip} />
+            <Ionicons
+              name="checkmark-circle"
+              size={16}
+              color={colors.primary}
+              accessibilityLabel="Hộp thư ReHome"
+            />
           ) : conv.counterpart?.verified ? (
-            <VerifiedBadge />
+            <VerifiedBadge compact />
           ) : null}
           <Text style={styles.time}>
             {formatChatTime(conv.lastMessage?.createdAt)}
@@ -70,7 +75,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.lg,
     backgroundColor: colors.surface,
     borderBottomWidth: 1,
     borderBottomColor: colors.neutral,
@@ -83,7 +88,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.neutral,
+    backgroundColor: colors.highlight,
   },
   body: { flex: 1, gap: 2 },
   top: { flexDirection: "row", alignItems: "center", gap: spacing.xs },

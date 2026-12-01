@@ -57,9 +57,14 @@ function MemberConsign() {
       }
       footer={<CreateFormButton />}
     >
-      <DegradedBanner />
-      <DraftBanner />
-      <MyConsignSection />
+      <MyConsignSection
+        banner={
+          <>
+            <DegradedBanner />
+            <DraftBanner />
+          </>
+        }
+      />
     </Screen>
   );
 }
@@ -100,21 +105,23 @@ function DraftBanner() {
   if (!count) return null;
   return (
     <Pressable
-      onPress={() => router.push("/consign-forms/new")}
+      onPress={() =>
+        router.push({ pathname: "/consign-forms/new", params: { drafts: 1 } })
+      }
       accessibilityRole="button"
       style={({ pressed }) => [styles.draft, pressed && styles.pressed]}
     >
-      <Ionicons name="document-text-outline" size={20} color={colors.primary} />
+      <View style={styles.draftIcon}>
+        <Ionicons name="document-text-outline" size={22} color={colors.primary} />
+      </View>
       <View style={styles.flex}>
         <Text style={styles.alertText}>
-          Bạn có {count} món lưu nháp chưa gửi
+          {count} món nháp chưa gửi
         </Text>
-        <Text style={styles.draftSub}>
-          Chọn địa điểm rồi gửi để ReHome duyệt
+        <Text style={styles.draftSub}>Xem lại rồi gửi để ReHome duyệt
         </Text>
       </View>
       <Text style={styles.draftAction}>Gửi tiếp</Text>
-      <Ionicons name="chevron-forward" size={18} color={colors.primary} />
     </Pressable>
   );
 }
@@ -141,8 +148,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.md,
     padding: spacing.md,
     borderWidth: 2,
     borderColor: colors.error,
@@ -160,18 +165,27 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.md,
     padding: spacing.md,
-    borderWidth: 2,
-    borderColor: colors.primary,
-    borderRadius: radius.input,
+    borderRadius: radius.card,
+    backgroundColor: colors.highlight,
+  },
+  draftIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
     backgroundColor: colors.surface,
   },
   draftSub: { ...textStyles.caption, color: colors.textSecondary },
   draftAction: {
+    overflow: "hidden",
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary,
     ...textStyles.body,
     fontFamily: fonts.semibold,
-    color: colors.primary,
+    color: colors.onPrimary,
   },
 });

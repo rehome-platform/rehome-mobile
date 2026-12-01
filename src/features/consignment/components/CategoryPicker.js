@@ -121,8 +121,9 @@ const styles = StyleSheet.create({
   title: { ...textStyles.heading, color: colors.text },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   tile: {
-    width: "31.5%",
-    aspectRatio: 1.1,
+    flexGrow: 1,
+    flexBasis: "30%", // 3 ô một hàng, dàn đều hết bề ngang
+    height: 96, // không dùng aspectRatio: Android canh giữa sai trong ô theo %
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.xs,
