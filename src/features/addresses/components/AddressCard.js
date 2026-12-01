@@ -1,17 +1,26 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
+import { StatusChip } from "@/components/ui/StatusChip";
 import { formatAddress, formatPhone } from "@/utils/format";
 
-function Action({ title, onPress, disabled, danger }) {
+function Action({ icon, title, onPress, disabled, danger }) {
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       hitSlop={8}
       accessibilityRole="button"
-      style={({ pressed }) => (pressed || disabled) && styles.pressed}
+      style={({ pressed }) => [
+        styles.actionBtn,
+        (pressed || disabled) && styles.pressed,
+      ]}
     >
+      <Ionicons
+        name={icon}
+        size={16}
+        color={danger ? colors.error : colors.accent}
+      />
       <Text style={[styles.action, danger && styles.danger]}>{title}</Text>
     </Pressable>
   );
@@ -52,23 +61,30 @@ export function AddressCard({
         <Text style={styles.name} numberOfLines={1}>
           {address.recipientName}
         </Text>
-        {isDefault ? <Text style={styles.badge}>MẶC ĐỊNH</Text> : null}
+        {isDefault ? <StatusChip label="Mặc định" tone="success" style={styles.chip} /> : null}
       </View>
       <Text style={styles.text}>{formatPhone(address.phone)}</Text>
       <Text style={styles.text}>{formatAddress(address)}</Text>
 
       <View style={styles.actions}>
-        <Action title="Sửa" onPress={onEdit} disabled={busy} />
+        <Action icon="create-outline" title="Sửa" onPress={onEdit} disabled={busy} />
         {isDefault ? (
           <Text style={styles.hint}>Không xoá được địa chỉ mặc định</Text>
         ) : (
           <>
             <Action
+              icon="checkmark-circle-outline"
               title="Đặt làm mặc định"
               onPress={onSetDefault}
               disabled={busy}
             />
-            <Action title="Xoá" onPress={onDelete} disabled={busy} danger />
+            <Action
+              icon="trash-outline"
+              title="Xoá"
+              onPress={onDelete}
+              disabled={busy}
+              danger
+            />
           </>
         )}
       </View>
@@ -77,6 +93,7 @@ export function AddressCard({
 }
 
 const styles = StyleSheet.create({
+  chip: { alignSelf: "center" },
   card: {
     gap: spacing.xs,
     padding: spacing.lg,
@@ -89,16 +106,6 @@ const styles = StyleSheet.create({
   cardSelected: { borderWidth: 2, borderColor: colors.primary },
   head: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   name: { flex: 1, ...textStyles.heading, color: colors.text },
-  badge: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: 4,
-    overflow: "hidden",
-    backgroundColor: colors.primary,
-    color: colors.surface,
-    ...textStyles.label,
-    fontFamily: fonts.bold,
-  },
   text: { ...textStyles.body, color: colors.textSecondary },
   actions: {
     flexDirection: "row",
@@ -110,11 +117,11 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.neutral,
   },
+  actionBtn: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   action: {
     ...textStyles.body,
     fontFamily: fonts.semibold,
     color: colors.accent,
-    textDecorationLine: "underline",
   },
   danger: { color: colors.error },
   hint: { ...textStyles.body, color: colors.textSecondary },

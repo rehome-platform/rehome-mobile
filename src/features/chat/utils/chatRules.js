@@ -1,7 +1,7 @@
 import dayjs from "dayjs";
 import { CONVERSATION_TYPE as C } from "@/constants/chat";
 
-const WEEKDAY = ["CN", "T.2", "T.3", "T.4", "T.5", "T.6", "T.7"];
+const WEEKDAY = ["CN", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
 
 export const isWarehouse = (conv) => conv?.type === C.MEMBER_WAREHOUSE;
 

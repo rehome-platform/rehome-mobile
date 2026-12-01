@@ -10,7 +10,6 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { colors, radius, spacing, textStyles } from "@/theme";
-import { Button } from "@/components/ui/Button";
 import { CHAT_LIMITS } from "@/constants/chat";
 
 const MAX_IMAGES = 4; // ảnh mỗi tin (3.13.2: ảnh đính kèm tuỳ chọn)
@@ -34,6 +33,8 @@ export function ChatInput({ value, onChange, onSend, images = [], onImages }) {
       );
   };
   const removeImage = (uri) => onImages?.(images.filter((u) => u !== uri));
+
+  const canSend = !!value.trim() || images.length > 0;
 
   return (
     <View style={styles.wrap}>
@@ -84,12 +85,20 @@ export function ChatInput({ value, onChange, onSend, images = [], onImages }) {
           maxLength={CHAT_LIMITS.MAX_CHARS}
           style={styles.input}
         />
-        <Button
-          title="Gửi"
-          disabled={!value.trim() && !images.length}
+        <Pressable
           onPress={onSend}
-          style={styles.send}
-        />
+          disabled={!canSend}
+          accessibilityRole="button"
+          accessibilityLabel="Gửi"
+          accessibilityState={{ disabled: !canSend }}
+          style={({ pressed }) => [
+            styles.send,
+            !canSend && styles.sendOff,
+            pressed && styles.pressed,
+          ]}
+        >
+          <Ionicons name="send" size={20} color={colors.onPrimary} />
+        </Pressable>
       </View>
     </View>
   );
@@ -126,10 +135,18 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderWidth: 1,
     borderColor: colors.neutral,
-    borderRadius: radius.input,
-    backgroundColor: colors.surface,
+    borderRadius: 22,
+    backgroundColor: colors.background,
     ...textStyles.body,
     color: colors.text,
   },
-  send: { minHeight: 44, paddingHorizontal: spacing.lg },
+  send: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.primary,
+  },
+  sendOff: { backgroundColor: colors.disabled },
 });

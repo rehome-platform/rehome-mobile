@@ -17,6 +17,8 @@ import { colors, fonts, spacing, textStyles } from "@/theme";
 import { MOCK } from "@/config/env";
 import { Screen } from "@/components/ui/Screen";
 import { AppHeader } from "@/components/ui/AppHeader";
+import { StatusChip } from "@/components/ui/StatusChip";
+import { VerifiedBadge } from "@/features/community/components/VerifiedBadge";
 import { Button } from "@/components/ui/Button";
 import { ErrorBox } from "@/components/ui/ErrorBox";
 import { useAuthStore } from "@/stores/authStore";
@@ -146,13 +148,13 @@ export default function ChatRoomScreen({ viewer = "member" }) {
     >
       {c ? (
         <View style={styles.strip}>
-          <Text style={styles.tag}>
-            {viewer === "org"
-              ? "Thành viên"
-              : warehouse
-                ? "Hộp thư ReHome"
-                : "Đã xác minh"}
-          </Text>
+          {viewer === "org" ? (
+            <StatusChip label="Thành viên" style={styles.chip} />
+          ) : warehouse ? (
+            <StatusChip label="Hộp thư ReHome" tone="success" style={styles.chip} />
+          ) : (
+            <VerifiedBadge />
+          )}
           <Text style={styles.sub} numberOfLines={1}>
             {viewer === "org" ? "Người quyên góp" : CHAT_SUBTITLE[c.type]}
           </Text>
@@ -202,7 +204,7 @@ export default function ChatRoomScreen({ viewer = "member" }) {
           ListHeaderComponent={
             warehouse && viewer !== "org" ? (
               <Text style={styles.staff}>
-                Nhân viên ReHome · không hiện tên từng người
+                Bạn đang trò chuyện với nhân viên ReHome
               </Text>
             ) : null
           }
@@ -213,6 +215,7 @@ export default function ChatRoomScreen({ viewer = "member" }) {
 }
 
 const styles = StyleSheet.create({
+  chip: { alignSelf: "center" },
   loading: { marginTop: spacing.xxl },
   strip: {
     flexDirection: "row",
@@ -223,15 +226,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderBottomWidth: 1,
     borderBottomColor: colors.neutral,
-  },
-  tag: {
-    paddingHorizontal: spacing.xs,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    borderRadius: 4,
-    ...textStyles.label,
-    fontFamily: fonts.semibold,
-    color: colors.text,
   },
   sub: { flex: 1, ...textStyles.caption, color: colors.textSecondary },
   mock: { ...textStyles.caption, color: colors.accent },

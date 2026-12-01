@@ -229,6 +229,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   tabBar: {
     flexGrow: 0,
+    flexShrink: 0, // mặc định là 1 → bị danh sách bên dưới ép thấp
     backgroundColor: colors.surface,
     borderBottomWidth: 1,
     borderBottomColor: colors.neutral,

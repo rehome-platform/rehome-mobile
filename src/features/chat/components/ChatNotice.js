@@ -14,10 +14,8 @@ const styles = StyleSheet.create({
   box: {
     marginVertical: spacing.md,
     padding: spacing.md,
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: colors.textSecondary,
     borderRadius: radius.input,
+    backgroundColor: colors.highlight,
   },
   text: { ...textStyles.caption, color: colors.textSecondary },
 });

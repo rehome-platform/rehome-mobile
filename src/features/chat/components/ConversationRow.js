@@ -2,6 +2,8 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, fonts, spacing, textStyles } from "@/theme";
 import { Avatar } from "@/components/ui/Avatar";
+import { StatusChip } from "@/components/ui/StatusChip";
+import { VerifiedBadge } from "@/features/community/components/VerifiedBadge";
 import { formatChatTime, isWarehouse, previewOf } from "../utils/chatRules";
 
 // Một dòng ở CH-01: avatar · tên + nhãn · giờ tin cuối · tin cuối ("Bạn: …") · số chưa đọc.
@@ -37,11 +39,11 @@ export function ConversationRow({ conv, onPress, viewer = "member" }) {
             {name}
           </Text>
           {viewer === "org" ? (
-            <Text style={styles.tag}>Thành viên</Text>
+            <StatusChip label="Thành viên" style={styles.chip} />
           ) : isWarehouse(conv) ? (
-            <Text style={styles.tag}>Hộp thư ReHome</Text>
+            <StatusChip label="ReHome" tone="success" style={styles.chip} />
           ) : conv.counterpart?.verified ? (
-            <Text style={styles.tag}>Đã xác minh</Text>
+            <VerifiedBadge />
           ) : null}
           <Text style={styles.time}>
             {formatChatTime(conv.lastMessage?.createdAt)}
@@ -62,6 +64,7 @@ export function ConversationRow({ conv, onPress, viewer = "member" }) {
 }
 
 const styles = StyleSheet.create({
+  chip: { alignSelf: "center" },
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -72,7 +75,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.neutral,
   },
-  rowUnread: { backgroundColor: colors.background },
+  rowUnread: { backgroundColor: colors.highlight },
   pressed: { opacity: 0.8 },
   whIcon: {
     width: 48,
@@ -89,14 +92,6 @@ const styles = StyleSheet.create({
     ...textStyles.body,
     fontFamily: fonts.semibold,
     color: colors.text,
-  },
-  tag: {
-    paddingHorizontal: spacing.xs,
-    borderWidth: 1,
-    borderColor: colors.textSecondary,
-    borderRadius: 4,
-    ...textStyles.label,
-    color: colors.textSecondary,
   },
   time: {
     marginLeft: "auto",
