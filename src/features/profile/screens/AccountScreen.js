@@ -139,7 +139,53 @@ function MemberAccount() {
       <WalletCard />
       <PointsCard />
 
-      <ListGroup>
+      <ListGroup title="Mua sắm">
+        <ListItem
+          icon="receipt-outline"
+          title="Đơn hàng của tôi"
+          badge={
+            shippingCount.data ? `${shippingCount.data} đang giao` : undefined
+          }
+          onPress={() => router.push("/orders")}
+        />
+        <ListItem
+          icon="return-down-back-outline"
+          title="Yêu cầu trả hàng"
+          badge={
+            returnActionCount.data
+              ? `${returnActionCount.data} cần bạn làm`
+              : undefined
+          }
+          badgeTone="warning"
+          onPress={() => router.push("/returns")}
+        />
+        <ListItem
+          icon="location-outline"
+          title="Địa chỉ giao hàng"
+          onPress={() => router.push("/addresses")}
+        />
+      </ListGroup>
+
+      <ListGroup title="Ký gửi">
+        <ListItem
+          icon="id-card-outline"
+          title="Mã Member của tôi"
+          description="Đọc cho nhân viên khi tới địa điểm ký gửi"
+          onPress={() => router.push("/profile/member-code")}
+        />
+        <ListItem
+          icon="cube-outline"
+          title="Hàng ký gửi"
+          onPress={() => router.push("/consign")}
+        />
+        <ListItem
+          icon="pricetags-outline"
+          title="Đơn đã bán"
+          onPress={() => router.push("/orders/sold")}
+        />
+      </ListGroup>
+
+      <ListGroup title="Ưu đãi">
         <ListItem
           icon="ribbon-outline"
           title="Gói thành viên"
@@ -149,12 +195,13 @@ function MemberAccount() {
               : "Nâng cấp để thử đồ nhiều hơn, nhận voucher mỗi tháng"
           }
           badge={expiringPlan ? "Sắp hết hạn" : undefined}
+          badgeTone="warning"
           onPress={() =>
             router.push(paidPlan ? "/membership/me" : "/membership")
           }
         />
         <ListItem
-          icon="pricetags-outline"
+          icon="ticket-outline"
           title="Voucher của tôi"
           badge={
             membership.data?.voucherSummary?.unused
@@ -165,36 +212,7 @@ function MemberAccount() {
         />
       </ListGroup>
 
-      <ListGroup>
-        <ListItem
-          icon="id-card-outline"
-          title="Mã Member của tôi"
-          description="Đọc cho nhân viên khi tới địa điểm ký gửi"
-          onPress={() => router.push("/profile/member-code")}
-        />
-        <ListItem
-          icon="receipt-outline"
-          title="Đơn hàng của tôi"
-          badge={
-            shippingCount.data ? `${shippingCount.data} đang giao` : undefined
-          }
-          onPress={() => router.push("/orders")}
-        />
-        <ListItem
-          icon="pricetags-outline"
-          title="Đơn đã bán"
-          onPress={() => router.push("/orders/sold")}
-        />
-        <ListItem
-          icon="return-down-back-outline"
-          title="Yêu cầu trả hàng"
-          badge={
-            returnActionCount.data
-              ? `${returnActionCount.data} cần bạn làm`
-              : undefined
-          }
-          onPress={() => router.push("/returns")}
-        />
+      <ListGroup title="Thử đồ AI">
         <ListItem
           icon="images-outline"
           title="Ảnh thử đồ đã lưu"
@@ -206,11 +224,9 @@ function MemberAccount() {
           title="Video thử đồ AI"
           onPress={() => router.push("/tryon-live/history")}
         />
-        <ListItem
-          icon="heart-outline"
-          title="Tổ chức đang theo dõi"
-          onPress={() => router.push("/organizations/following")}
-        />
+      </ListGroup>
+
+      <ListGroup title="Kết nối">
         <ListItem
           icon="chatbubbles-outline"
           title="Tin nhắn"
@@ -218,16 +234,9 @@ function MemberAccount() {
           onPress={() => router.push("/messages")}
         />
         <ListItem
-          icon="cube-outline"
-          title="Hàng ký gửi"
-          onPress={() => router.push("/consign")}
-        />
-
-        <ListItem
-          icon="location-outline"
-          title="Địa chỉ giao hàng"
-          description="Nơi nhận hàng khi mua đồ"
-          onPress={() => router.push("/addresses")}
+          icon="heart-outline"
+          title="Tổ chức đang theo dõi"
+          onPress={() => router.push("/organizations/following")}
         />
       </ListGroup>
 

@@ -77,10 +77,10 @@ export function benefitLines(plan) {
   // Thử đồ real-time: theo tháng (bản chốt) → theo ngày → không giới hạn
   const sec = b.liveTryonMaxSeconds ? ` · ${b.liveTryonMaxSeconds} giây/lượt` : "";
   if (b.liveTryonPerMonth != null)
-    lines.push(`${b.liveTryonPerMonth} lượt thử đồ real-time/tháng${sec}`);
+    lines.push(`${b.liveTryonPerMonth} lượt thử đồ qua camera/tháng${sec}`);
   else if (b.liveTryonPerDay != null)
-    lines.push(`${b.liveTryonPerDay} lượt thử đồ real-time/ngày${sec}`);
-  else lines.push(`Thử đồ real-time không giới hạn${sec}`);
+    lines.push(`${b.liveTryonPerDay} lượt thử đồ qua camera/ngày${sec}`);
+  else lines.push(`Thử đồ qua camera không giới hạn${sec}`);
 
   if (b.aiTryonPerDay != null)
     lines.push(`${b.aiTryonPerDay} lượt phối đồ AI/ngày`);
@@ -94,7 +94,7 @@ export function benefitLines(plan) {
   if (b.featuredListing)
     lines.push("Sản phẩm nổi bật cho toàn bộ hàng đang bán trên sàn");
   if (b.maxPendingConsignmentForms != null)
-    lines.push(`Tối đa ${b.maxPendingConsignmentForms} form ký gửi chờ duyệt`);
+    lines.push(`Tối đa ${b.maxPendingConsignmentForms} yêu cầu ký gửi chờ duyệt`);
   return lines;
 }
 

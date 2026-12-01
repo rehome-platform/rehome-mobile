@@ -51,7 +51,7 @@ export default function MyMembershipScreen() {
   const paid = hasPaidPlan(me);
   const soon = isExpiringSoon(me);
   const q = me.quota ?? {};
-  const live = tryonLimitLine(q.liveTryon, "Thử đồ real-time");
+  const live = tryonLimitLine(q.liveTryon, "Thử đồ qua camera");
   const ai = tryonLimitLine(q.aiTryon, "Phối đồ AI");
   const forms = q.consignmentForms;
   const featured = q.featuredListing;
@@ -141,7 +141,7 @@ export default function MyMembershipScreen() {
           {ai ? <QuotaRow {...ai} /> : null}
           {forms ? (
             <QuotaRow
-              label="Form ký gửi đang chờ duyệt"
+              label="Yêu cầu ký gửi đang chờ duyệt"
               used={forms.pending}
               limit={forms.limit}
             />
@@ -172,6 +172,7 @@ export default function MyMembershipScreen() {
                 : "Gói Bạc trở lên được nhận voucher mỗi tháng"
             }
             badge={vs.expiringSoon ? "Sắp hết hạn" : undefined}
+            badgeTone="warning"
             onPress={() => router.push("/vouchers")}
           />
           <ListItem

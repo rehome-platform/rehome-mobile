@@ -72,7 +72,9 @@ function StageTabs({ tabs, value, onChange, stages }) {
       ref={scroll}
       horizontal
       showsHorizontalScrollIndicator={false}
+      style={styles.tabBar}
       contentContainerStyle={styles.tabs}
+      onContentSizeChange={() => reveal(value)}
     >
       {tabs.map((t) => {
         const list = stages[t.value];
@@ -146,14 +148,10 @@ export function MyConsignSection() {
   const total = Object.values(stages).reduce((n, l) => n + l.length, 0);
   const pendingCount = stages[G.PENDING].length;
 
-  const header = (
+  // Chỉ hai tab này có dải gợi ý gói thành viên
+  const hasHint = tab === G.PENDING || tab === G.SELLING;
+  const header = hasHint ? (
     <View style={styles.header}>
-      <StageTabs
-        tabs={tabs}
-        value={tab}
-        onChange={setPicked}
-        stages={stages}
-      />
       {/* Mức tối đa theo gói thành viên (GET /memberships/me → consignmentForms) + gợi ý nâng cấp khi đủ mức */}
       {tab === G.PENDING ? (
         <ConsignMembershipHint kind="pending" pendingCount={pendingCount} />
@@ -165,61 +163,81 @@ export function MyConsignSection() {
         />
       ) : null}
     </View>
-  );
+  ) : null;
 
   return (
-    <FlatList
-      data={stages[tab]}
-      keyExtractor={(i) => i.key}
-      renderItem={({ item }) =>
-        item.kind === "form" ? (
-          <FormCard
-            form={item.data}
-            onPress={() => router.push(`/consign-forms/${item.data.id}`)}
-          />
-        ) : (
-          <ProductCard
-            product={item.data}
-            onPress={() => router.push(`/my-products/${item.data.id}`)}
-          />
-        )
-      }
-      ListHeaderComponent={header}
-      ListEmptyComponent={
-        total === 0 ? (
-          <EmptyState
-            icon="cube-outline"
-            title="Chưa có món ký gửi nào"
-            description="Gửi thông tin món đồ, ReHome duyệt xong bạn mới mang đến. Không mất phí đăng, không bán được cũng không mất gì."
-          >
-            {/* Nút "Ký gửi món mới" đã luôn nằm ở chân tab → không lặp lại ở đây */}
-            <Button
-              title="Ký gửi hoạt động thế nào?"
-              variant="text"
-              onPress={showHowItWorks}
+    <View style={styles.flex}>
+      {/* Đứng yên khi cuộn danh sách → luôn đổi tab được */}
+      <StageTabs
+        tabs={tabs}
+        value={tab}
+        onChange={setPicked}
+        stages={stages}
+      />
+      <FlatList
+        data={stages[tab]}
+        keyExtractor={(i) => i.key}
+        renderItem={({ item }) =>
+          item.kind === "form" ? (
+            <FormCard
+              form={item.data}
+              onPress={() => router.push(`/consign-forms/${item.data.id}`)}
             />
-          </EmptyState>
-        ) : (
-          <Text style={styles.emptyTab}>{EMPTY[tab]}</Text>
-        )
-      }
-      ItemSeparatorComponent={() => <View style={styles.gap} />}
-      contentContainerStyle={styles.list}
-      refreshControl={
-        <RefreshControl
-          refreshing={query.isRefetching}
-          onRefresh={query.refetch}
-          colors={[colors.primary]}
-        />
-      }
-    />
+          ) : (
+            <ProductCard
+              product={item.data}
+              onPress={() => router.push(`/my-products/${item.data.id}`)}
+            />
+          )
+        }
+        ListHeaderComponent={header}
+        ListEmptyComponent={
+          total === 0 ? (
+            <EmptyState
+              icon="cube-outline"
+              title="Chưa có món ký gửi nào"
+              description="Gửi thông tin món đồ, ReHome duyệt xong bạn mới mang đến. Không mất phí đăng, không bán được cũng không mất gì."
+            >
+              {/* Nút "Ký gửi món mới" đã luôn nằm ở chân tab → không lặp lại ở đây */}
+              <Button
+                title="Ký gửi hoạt động thế nào?"
+                variant="text"
+                onPress={showHowItWorks}
+              />
+            </EmptyState>
+          ) : (
+            <Text style={styles.emptyTab}>{EMPTY[tab]}</Text>
+          )
+        }
+        ItemSeparatorComponent={() => <View style={styles.gap} />}
+        contentContainerStyle={styles.list}
+        refreshControl={
+          <RefreshControl
+            refreshing={query.isRefetching}
+            onRefresh={query.refetch}
+            colors={[colors.primary]}
+          />
+        }
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   list: { flexGrow: 1, padding: spacing.lg },
   header: { gap: spacing.md, marginBottom: spacing.md },
-  tabs: { gap: spacing.sm },
+  flex: { flex: 1 },
+  tabBar: {
+    flexGrow: 0,
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.neutral,
+  },
+  tabs: {
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+  },
   tab: {
     flexDirection: "row",
     alignItems: "center",

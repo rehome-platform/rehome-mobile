@@ -1,17 +1,20 @@
-import { StyleSheet, Text } from "react-native";
-import { colors, fonts, spacing, textStyles } from "@/theme";
+import { StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { colors, fonts, textStyles } from "@/theme";
 
 // Nhãn "Đã xác minh" cạnh tên tổ chức (chỉ tổ chức VERIFIED mới hiện ở Cộng đồng)
 export function VerifiedBadge() {
-  return <Text style={styles.badge}>Đã xác minh</Text>;
+  return (
+    <View style={styles.badge}>
+      <Ionicons name="checkmark-circle" size={14} color={colors.primary} />
+      <Text style={styles.text}>Đã xác minh</Text>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
-  badge: {
-    paddingHorizontal: spacing.xs,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    borderRadius: 4,
+  badge: { flexDirection: "row", alignItems: "center", gap: 2 },
+  text: {
     ...textStyles.label,
     fontFamily: fonts.semibold,
     color: colors.primary,

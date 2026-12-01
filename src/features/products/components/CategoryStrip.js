@@ -87,6 +87,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   label: {
     ...textStyles.caption,
+    minHeight: 32, // luôn chừa 2 dòng: dải danh mục lấy chiều cao theo mục đầu (1 dòng) nên tên dài từng bị cắt
     paddingHorizontal: 2,
     textAlign: "center",
     color: colors.textSecondary,

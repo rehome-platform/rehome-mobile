@@ -1,4 +1,5 @@
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { RemoteImage } from "@/components/ui/RemoteImage";
 import dayjs from "dayjs";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
 import {
@@ -23,7 +24,8 @@ export function OrgCampaignCard({ campaign: c, onPress }) {
       <View style={styles.top}>
         <View style={styles.thumb}>
           {c.coverUrl ? (
-            <Image
+            <RemoteImage
+              icon="heart-outline"
               source={{ uri: c.coverUrl }}
               style={StyleSheet.absoluteFill}
             />
