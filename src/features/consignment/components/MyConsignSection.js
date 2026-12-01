@@ -40,6 +40,7 @@ const EMPTY = {
   [G.BRING]: "Không có món nào cần mang tới.",
   [G.SELLING]:
     "Chưa có món nào đang bán. Món lên sàn sau khi bạn xác nhận biên nhận.",
+  [G.HANDLING]: "Không có món nào chờ xử lý.",
   [G.SOLD]: "Chưa bán được món nào.",
   [G.ENDED]: "Không có món nào đã kết thúc.",
 };

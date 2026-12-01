@@ -41,6 +41,11 @@ export function reconsignStatusOf(product) {
     ? RECONSIGN_STATUS.PROPOSED
     : RECONSIGN_STATUS.AWAITING_PRICE;
 }
+// Ký gửi lại: ReHome đã gửi giá, đang chờ bạn xác nhận / trả giá
+export const isAwaitingMyConfirm = (product) =>
+  getProductView(product) === PRODUCT_VIEW.REPRICING &&
+  reconsignStatusOf(product) === RECONSIGN_STATUS.PROPOSED;
+
 // ReHome đã đồng ý đúng giá bạn đề xuất → chỉ còn xác nhận hoặc không đồng ý, không trả giá tiếp
 export const isCounterAccepted = (product) =>
   product?.endOfTermDecision?.moderatorResponse === RECONSIGN_RESPONSE.ACCEPT;

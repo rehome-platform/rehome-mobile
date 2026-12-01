@@ -38,7 +38,7 @@ function GuestConsign() {
   );
 }
 
-// Tab Ký gửi của Member: "Đồ ký gửi của tôi" theo hành trình (Chờ duyệt → Mang tới → Đang bán → Đã bán → Kết thúc)
+// Tab Ký gửi của Member: "Đồ ký gửi của tôi" theo hành trình (Chờ duyệt → Mang tới → Đang bán → Chờ xử lý → Đã bán → Kết thúc)
 function MemberConsign() {
   return (
     <Screen

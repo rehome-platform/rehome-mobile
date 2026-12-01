@@ -6,7 +6,11 @@ import {
   PRODUCT_STATUS,
   PRODUCT_VIEW as V,
 } from "@/constants/consignment";
-import { getProductView, PRODUCT_VIEW_ORDER } from "@/utils/consignment";
+import {
+  getProductView,
+  isAwaitingMyConfirm,
+  PRODUCT_VIEW_ORDER,
+} from "@/utils/consignment";
 import { consignmentApi } from "@/features/consignment/api/consignmentApi";
 import { consignKeys } from "@/features/consignment/api/queryKeys";
 
@@ -57,11 +61,12 @@ function makeListed(products) {
 }
 
 function stageOfProduct(product, view) {
-  if (view !== V.ENDED) return G.SELLING;
+  if (view === V.SELLING || view === V.HAS_ORDER) return G.SELLING;
+  if (view !== V.ENDED) return G.HANDLING;
   return product.status === PRODUCT_STATUS.SOLD ? G.SOLD : G.ENDED;
 }
 
-// "Đồ ký gửi của tôi": gộp yêu cầu ký gửi (API 16) + sản phẩm của tôi (API 21) thành 5 tab theo hành trình.
+// "Đồ ký gửi của tôi": gộp yêu cầu ký gửi (API 16) + sản phẩm của tôi (API 21) thành 6 tab theo hành trình.
 // Mỗi phần tử: { kind: "form" | "product", key, data, needsAction }. [CHỜ BE] tạm lấy 1 trang 50 mỗi loại
 export function useMyConsignItems() {
   const forms = useQuery({
@@ -106,14 +111,14 @@ export function useMyConsignItems() {
         kind: "product",
         key: `product-${p.id}`,
         data: p,
-        needsAction: NEEDS_ACTION_VIEWS.includes(view),
+        needsAction: NEEDS_ACTION_VIEWS.includes(view) || isAwaitingMyConfirm(p),
       });
     }
     return out;
   }, [forms.data, products.data]);
 
   return {
-    stages, // { PENDING: [...], BRING: [...], SELLING: [...], SOLD: [...], ENDED: [...] }
+    stages, // { PENDING: [...], BRING: [...], SELLING: [...], HANDLING: [...], SOLD: [...], ENDED: [...] }
     isPending: forms.isPending || products.isPending,
     isError: forms.isError || products.isError,
     error: forms.error ?? products.error,
