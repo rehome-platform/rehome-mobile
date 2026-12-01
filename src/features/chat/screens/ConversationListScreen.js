@@ -153,10 +153,8 @@ const styles = StyleSheet.create({
   note: {
     margin: spacing.lg,
     padding: spacing.md,
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: colors.textSecondary,
     borderRadius: radius.input,
+    backgroundColor: colors.highlight,
     ...textStyles.caption,
     color: colors.textSecondary,
   },

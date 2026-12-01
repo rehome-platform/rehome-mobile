@@ -2,11 +2,13 @@ import { useState } from "react";
 import {
   ActivityIndicator,
   Linking,
+  Pressable,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
 import { Screen } from "@/components/ui/Screen";
 import { refreshActive } from "@/lib/query/refresh";
@@ -138,10 +140,8 @@ export default function OrgProfileScreen() {
         />
         <View style={styles.flex}>
           <Text style={styles.name}>{o.displayName}</Text>
-          <View style={styles.badgeRow}>
-            <VerifiedBadge />
-            <Text style={styles.muted}>{orgSubtitle(o)}</Text>
-          </View>
+          <VerifiedBadge />
+          <Text style={styles.muted}>{orgSubtitle(o)}</Text>
         </View>
       </View>
 
@@ -196,13 +196,14 @@ export default function OrgProfileScreen() {
           </View>
         ) : null}
         {point.address ? (
-          <Text
-            style={styles.link}
+          <Pressable
+            style={({ pressed }) => [styles.direction, pressed && styles.pressed]}
             accessibilityRole="link"
             onPress={() => Linking.openURL(mapsUrl(point))}
           >
-            Chỉ đường
-          </Text>
+            <Ionicons name="navigate-outline" size={18} color={colors.primary} />
+            <Text style={styles.directionText}>Chỉ đường</Text>
+          </Pressable>
         ) : null}
       </View>
 
@@ -259,16 +260,9 @@ export default function OrgProfileScreen() {
 const styles = StyleSheet.create({
   loading: { marginTop: spacing.xxl },
   content: { gap: spacing.lg },
-  flex: { flex: 1 },
+  flex: { flex: 1, gap: 2 },
   head: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   name: { ...textStyles.title, color: colors.text },
-  badgeRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: spacing.xs,
-    marginTop: spacing.xs,
-  },
   actions: { flexDirection: "row", gap: spacing.md },
   text: { ...textStyles.body, color: colors.text },
   muted: { ...textStyles.caption, color: colors.textSecondary },
@@ -277,11 +271,21 @@ const styles = StyleSheet.create({
     fontFamily: fonts.semibold,
     color: colors.text,
   },
-  link: {
+  direction: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.xs,
+    minHeight: 44,
+    borderRadius: radius.input,
+    backgroundColor: colors.highlight,
+  },
+  directionText: {
     ...textStyles.body,
     fontFamily: fonts.semibold,
-    color: colors.accent,
+    color: colors.primary,
   },
+  pressed: { opacity: 0.7 },
   info: {
     gap: spacing.sm,
     padding: spacing.md,

@@ -69,6 +69,7 @@ export function CategoryStrip({ options, value, allValue, onChange }) {
 const styles = StyleSheet.create({
   wrap: {
     flexGrow: 0,
+    flexShrink: 0, // mặc định là 1 → bị danh sách bên dưới ép thấp, cắt mất phần dưới
     backgroundColor: colors.surface,
     borderBottomWidth: 1,
     borderBottomColor: colors.neutral,
@@ -87,7 +88,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   label: {
     ...textStyles.caption,
-    minHeight: 32, // luôn chừa 2 dòng: dải danh mục lấy chiều cao theo mục đầu (1 dòng) nên tên dài từng bị cắt
+    minHeight: 32, // luôn chừa 2 dòng cho tên dài
     paddingHorizontal: 2,
     textAlign: "center",
     color: colors.textSecondary,

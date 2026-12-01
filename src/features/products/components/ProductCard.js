@@ -32,6 +32,7 @@ export function ProductCard({ product, onPress, style, showMine = true }) {
             source={{ uri: product.thumbnailUrl }}
             style={StyleSheet.absoluteFill}
             resizeMode="cover"
+            iconSize={40}
           />
         ) : (
           <Ionicons
@@ -85,7 +86,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.card,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.background,
+    backgroundColor: colors.highlight,
   },
   off: {
     position: "absolute",

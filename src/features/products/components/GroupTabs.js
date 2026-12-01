@@ -37,6 +37,7 @@ export function GroupTabs({ options, value, onChange }) {
 const styles = StyleSheet.create({
   wrap: {
     flexGrow: 0,
+    flexShrink: 0, // mặc định là 1 → bị danh sách bên dưới ép thấp, cắt mất phần dưới
     backgroundColor: colors.surface,
     borderBottomWidth: 1,
     borderBottomColor: colors.neutral,

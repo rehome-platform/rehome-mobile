@@ -57,7 +57,7 @@ export function ActiveFilterChips({
 }
 
 const styles = StyleSheet.create({
-  scroll: { flexGrow: 0 }, // ScrollView ngang mặc định giãn hết chiều cao còn lại
+  scroll: { flexGrow: 0, flexShrink: 0 }, // ScrollView ngang mặc định giãn hết chiều cao còn lại
   row: { gap: spacing.sm, paddingHorizontal: spacing.lg },
   chip: {
     minHeight: 32,
