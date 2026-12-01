@@ -122,7 +122,8 @@ export const orderStepValue = (status) =>
 export const CONSIGN_STAGE = {
   PENDING: "PENDING", // yêu cầu chờ ReHome duyệt
   BRING: "BRING", // đã duyệt / đang kiểm định / chờ xác nhận biên nhận → cần mang tới
-  SELLING: "SELLING", // đã lên sàn (gồm có đơn, chờ cuối kỳ, chờ đến lấy, hàng hỏng chờ chọn)
+  SELLING: "SELLING", // đang trên sàn, đã có đơn, đã xác nhận biên nhận chờ lên sàn
+  HANDLING: "HANDLING", // đã gỡ khỏi sàn: chờ cuối kỳ, thương lượng giá, chờ nhận lại, đang rút, hàng hỏng chờ chọn
   SOLD: "SOLD", // đã bán
   ENDED: "ENDED", // bị từ chối, hết hạn, đã huỷ, đã rút, vô thừa nhận…
 };
@@ -130,6 +131,7 @@ export const CONSIGN_STAGE_TABS = [
   { value: CONSIGN_STAGE.PENDING, label: "Chờ duyệt" },
   { value: CONSIGN_STAGE.BRING, label: "Mang tới" },
   { value: CONSIGN_STAGE.SELLING, label: "Đang bán" },
+  { value: CONSIGN_STAGE.HANDLING, label: "Chờ xử lý" },
   { value: CONSIGN_STAGE.SOLD, label: "Đã bán" },
   { value: CONSIGN_STAGE.ENDED, label: "Kết thúc" },
 ];

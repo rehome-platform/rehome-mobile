@@ -4,7 +4,7 @@ import {
   PRODUCT_VIEW,
   PRODUCT_VIEW_LABEL,
 } from "@/constants/consignment";
-import { getProductView } from "@/utils/consignment";
+import { getProductView, isAwaitingMyConfirm } from "@/utils/consignment";
 
 // Đang bán → success; có đơn / ReHome đang chốt giá → info;
 // CẦN BẠN LÀM (chọn cuối kỳ, đến lấy hàng) → warning; hàng hỏng chờ chọn → danger; kết thúc → neutral
@@ -21,6 +21,8 @@ const TONE = {
 
 export function ProductBadge({ product }) {
   const view = getProductView(product);
+  if (isAwaitingMyConfirm(product))
+    return <StatusChip label="Chờ bạn xác nhận giá" tone="warning" />;
   const label =
     view === PRODUCT_VIEW.ENDED
       ? PRODUCT_ENDED_LABEL[product.status]
