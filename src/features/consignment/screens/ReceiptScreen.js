@@ -33,7 +33,9 @@ import { ERROR_CODES } from "@/constants/errorCodes";
 import { RECEIPT_STATUS } from "@/constants/consignment";
 import {
   commissionRates,
+  counterRoundsLeft,
   formatRate,
+  isCounterAccepted,
   totalTermDays,
 } from "@/utils/consignment";
 import { consignmentApi } from "@/features/consignment/api/consignmentApi";
@@ -362,6 +364,15 @@ function PendingReceipt({ receipt, header }) {
   const [agreeError, setAgreeError] = useState(null);
   const [showConfirm, setShowConfirm] = useState(false);
 
+  // Ký gửi lại: biên nhận trả cùng các field thương lượng như endOfTermDecision.
+  // ReHome phản hồi rồi thì chỉ hiện ghi chú của lần phản hồi đó
+  const reconsign = { endOfTermDecision: receipt };
+  const accepted = isCounterAccepted(reconsign);
+  const canCounter = counterRoundsLeft(reconsign) > 0;
+  const reconsignNote = receipt.moderatorResponse
+    ? receipt.moderatorResponseNote
+    : receipt.moderatorNote;
+
   // Moderator vừa sửa (bản mới tải về) → bỏ tick "đã đọc và đồng ý", bắt đọc lại
   useEffect(() => {
     setAgreed(false);
@@ -485,9 +496,9 @@ function PendingReceipt({ receipt, header }) {
         {receipt.previousPrice ? (
           <NoteBox>
             <Text style={styles.noteText}>
-              {`Ký gửi lại: ReHome đề xuất ${formatVnd(receipt.agreedPrice)} (giá cuối kỳ trước ${formatVnd(
+              {`Ký gửi lại: ${accepted ? "ReHome đồng ý giá bạn đề xuất" : "ReHome đề xuất"} ${formatVnd(receipt.agreedPrice)} (giá cuối kỳ trước ${formatVnd(
                 receipt.previousPrice,
-              )}).${receipt.moderatorNote ? ` Ghi chú ReHome: ${receipt.moderatorNote}` : ""}`}
+              )}).${reconsignNote ? ` Ghi chú ReHome: ${reconsignNote}` : ""}`}
               {/* Thương lượng (đặc tả 27/11): chưa ưng giá → quay lại màn Ký gửi lại */}
               {FEATURES.reconsignNegotiation && receipt.productId ? (
                 <Text
@@ -497,7 +508,10 @@ function PendingReceipt({ receipt, header }) {
                     router.push(`/my-products/${receipt.productId}/reconsign`)
                   }
                 >
-                  {"\n"}Chưa đồng ý giá? Đề xuất giá khác hoặc nhận lại hàng
+                  {"\n"}
+                  {canCounter
+                    ? "Chưa đồng ý giá? Đề xuất giá khác hoặc nhận lại hàng"
+                    : "Không đồng ý? Nhận lại hàng"}
                 </Text>
               ) : null}
             </Text>

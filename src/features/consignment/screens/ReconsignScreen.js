@@ -382,7 +382,8 @@ export default function ReconsignScreen() {
             ) : receipt.isPending ? (
               <ActivityIndicator color={colors.primary} />
             ) : null}
-            {r?.moderatorNote && !decision.moderatorResponseNote ? (
+            {/* Ghi chú của đề xuất đầu: ReHome phản hồi rồi thì không hiện nữa */}
+            {r?.moderatorNote && !decision.moderatorResponse ? (
               <Text style={styles.muted}>Ghi chú ReHome: {r.moderatorNote}</Text>
             ) : null}
             <Text style={styles.body}>
