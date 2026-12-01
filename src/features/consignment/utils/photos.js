@@ -7,6 +7,8 @@ import { uploadFile } from "@/lib/api/upload";
 // folder: thư mục upload (mặc định ảnh form ký gửi)
 const isRemote = (uri) => /^https?:\/\//.test(uri);
 
+export const isLocalPhoto = (uri) => !!uri && !isRemote(uri);
+
 const uploadOne = async (uri, i, folder) => {
   if (isRemote(uri)) return uri;
   const res = await uploadFile(
@@ -20,6 +22,10 @@ export const uploadPhotos = (
   photos,
   folder = UPLOAD_FOLDER.CONSIGNMENT_FORMS,
 ) => Promise.all(photos.map((uri, i) => uploadOne(uri, i, folder)));
+
+// Tải 1 ảnh vào PRODUCTS → BE kiểm ngay là quần áo. Đúng → url; không phải → ApiError PRODUCT_IMAGE_NOT_CLOTHING
+export const uploadClothingPhoto = (uri) =>
+  uploadOne(uri, 0, UPLOAD_FOLDER.PRODUCTS);
 
 // Ảnh ký gửi. checks[i] = nhãn khung ("Mặt trước") nếu ảnh đó phải là quần áo → gửi vào PRODUCTS để BE kiểm
 // bằng AI; null → không kiểm. Chờ mọi ảnh xong rồi mới báo, để nêu đủ các khung sai trong một lần
