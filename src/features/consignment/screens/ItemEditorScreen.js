@@ -29,6 +29,7 @@ import { ERROR_CODES } from "@/constants/errorCodes";
 import { saveItemDraft } from "@/features/consignment/utils/consignDraft";
 import { CategoryPicker } from "../components/CategoryPicker";
 import { BrandPicker } from "../components/BrandPicker";
+import { usePhotoCheck } from "../hooks/usePhotoCheck";
 import { SlotPhotoPicker } from "../components/SlotPhotoPicker";
 
 const STEPS = ["Danh mục", "Thương hiệu", "Ảnh", "Thông tin"];
@@ -64,6 +65,13 @@ export default function ItemEditorScreen() {
 
   const [photos, setPhotos] = useState(editing?.photos ?? { extra: [] });
   const [photoError, setPhotoError] = useState(null);
+  // Mặt trước / mặt sau: kiểm là quần áo ngay khi thêm ảnh
+  const photoCheck = usePhotoCheck({
+    group: cat?.group,
+    photos,
+    setPhotos,
+    active: step === 2,
+  });
 
   const {
     control,
@@ -122,6 +130,12 @@ export default function ItemEditorScreen() {
       setPhotoError(`Còn thiếu ảnh: ${missing.join(", ")}`);
       return scrollTop();
     }
+    if (photoCheck.failedLabels.length) {
+      setPhotoError(
+        `Chưa kiểm được ảnh ${photoCheck.failedLabels.join(" và ")}. Bấm "Thử lại" dưới ảnh nhé.`,
+      );
+      return scrollTop();
+    }
     setPhotoError(null);
     if (!getValues("productName"))
       setValue("productName", suggestName({ ...cat, ...brand }));
@@ -168,7 +182,12 @@ export default function ItemEditorScreen() {
       disabled={!brand}
       onPress={() => go(2)}
     />,
-    <Button key="2" title="Tiếp tục — thông tin" onPress={nextFromPhotos} />,
+    <Button
+      key="2"
+      title={photoCheck.checking ? "Đang kiểm ảnh…" : "Tiếp tục — thông tin"}
+      disabled={photoCheck.checking}
+      onPress={nextFromPhotos}
+    />,
     <Button
       key="3"
       title={editing ? "Lưu thay đổi" : "Lưu món"}
@@ -209,6 +228,9 @@ export default function ItemEditorScreen() {
             onChange={setPhotos}
             max={CONSIGN_LIMITS.MAX_PHOTOS}
             showErrors={!!photoError}
+            checks={photoCheck.checks}
+            onSetSlot={photoCheck.setSlot}
+            onRetry={photoCheck.retry}
           />
         </>
       ) : null}
