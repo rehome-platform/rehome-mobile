@@ -5,6 +5,7 @@ import {
   PRODUCT_STATUS,
   PRODUCT_VIEW,
   RECONSIGN_LIMITS,
+  RECONSIGN_RESPONSE,
   RECONSIGN_STATUS,
 } from "@/constants/consignment";
 import { DEGRADED_CHOICE, WITHDRAWAL_STATUS } from "@/constants/withdrawal";
@@ -40,10 +41,15 @@ export function reconsignStatusOf(product) {
     ? RECONSIGN_STATUS.PROPOSED
     : RECONSIGN_STATUS.AWAITING_PRICE;
 }
-// Số lần bạn còn được đề xuất giá khác (0 khi tắt cờ)
+// ReHome đã đồng ý đúng giá bạn đề xuất → chỉ còn xác nhận hoặc không đồng ý, không trả giá tiếp
+export const isCounterAccepted = (product) =>
+  product?.endOfTermDecision?.moderatorResponse === RECONSIGN_RESPONSE.ACCEPT;
+
+// Số lần bạn còn được đề xuất giá khác (0 khi tắt cờ hoặc ReHome đã đồng ý giá của bạn)
 export function counterRoundsLeft(product) {
   const d = product?.endOfTermDecision;
-  if (!FEATURES.reconsignNegotiation || !d) return 0;
+  if (!FEATURES.reconsignNegotiation || !d || isCounterAccepted(product))
+    return 0;
   const max = d.maxCounterRounds ?? RECONSIGN_LIMITS.MAX_COUNTER_ROUNDS;
   return Math.max(0, max - (d.counterRoundsUsed ?? 0));
 }
