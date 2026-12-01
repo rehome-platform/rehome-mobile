@@ -26,7 +26,6 @@ export function ReconsignActionModal({
   product,
   proposedPrice,
   roundsLeft,
-  pickupDays = 7,
   loading,
   error,
   onCancel,
@@ -115,7 +114,7 @@ export function ReconsignActionModal({
                   Giá thấp hơn thường bán nhanh hơn. ReHome sẽ chấp nhận, đề xuất
                   giá khác hoặc giữ giá trong khoảng{" "}
                   {RECONSIGN_LIMITS.MODERATOR_RESPONSE_DAYS} ngày; sau đó bạn
-                  xác nhận biên nhận lần cuối.{" "}
+                  xem và xác nhận biên nhận mới.{" "}
                   <Text style={styles.bold}>
                     Bạn còn {roundsLeft} lần đề xuất.
                   </Text>
@@ -126,13 +125,16 @@ export function ReconsignActionModal({
                 <Text style={styles.text}>
                   Biên nhận mới bị huỷ và món chuyển sang{" "}
                   <Text style={styles.bold}>nhận lại hàng miễn phí</Text>: đến{" "}
-                  {product?.warehouseName ?? "địa điểm ký gửi"} trong{" "}
-                  {pickupDays} ngày, đọc mã Member tại quầy. Bạn cũng có thể
-                  quyên góp món này thay vì đến lấy.
+                  {product?.warehouseName ?? "địa điểm ký gửi"} và đọc mã Member
+                  tại quầy trước hạn hiện trên ứng dụng. Quá hạn, món được xem
+                  là <Text style={styles.bold}>vô thừa nhận</Text>. Bạn cũng có
+                  thể quyên góp món này thay vì đến lấy.
                 </Text>
                 <Text style={styles.warn}>
-                  Lựa chọn này không đổi lại được. Muốn thương lượng thêm thì
-                  bấm Huỷ rồi Nhắn ReHome hoặc Đề xuất giá khác.
+                  Lựa chọn này không đổi lại được.
+                  {roundsLeft > 0
+                    ? ` Muốn thương lượng thêm thì bấm Quay lại rồi chọn Đề xuất giá khác (còn ${roundsLeft} lần).`
+                    : " Vẫn muốn bán thì bấm Quay lại rồi xác nhận biên nhận."}
                 </Text>
                 <TextField
                   label="Lý do (không bắt buộc)"
@@ -150,7 +152,7 @@ export function ReconsignActionModal({
 
           <View style={styles.actions}>
             <Button
-              title="Huỷ"
+              title="Quay lại"
               variant="secondary"
               onPress={onCancel}
               disabled={loading}
