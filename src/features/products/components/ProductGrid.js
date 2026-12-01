@@ -11,6 +11,7 @@ import { colors, spacing, textStyles } from "@/theme";
 import { Button } from "@/components/ui/Button";
 import { ErrorBox } from "@/components/ui/ErrorBox";
 import { ProductCard } from "./ProductCard";
+import { ProductGridSkeleton } from "./ProductGridSkeleton";
 
 // Lưới 2 cột cuộn vô hạn. query = kết quả useProducts; header cuộn theo lưới; empty = khi không có món nào
 export function ProductGrid({ query, header, empty, onPressItem, listRef }) {
@@ -31,9 +32,7 @@ export function ProductGrid({ query, header, empty, onPressItem, listRef }) {
 
   let emptyView = empty;
   if (query.isPending) {
-    emptyView = (
-      <ActivityIndicator style={styles.loading} color={colors.primary} />
-    );
+    emptyView = <ProductGridSkeleton cardWidth={cardWidth} />;
   } else if (query.isError) {
     emptyView = (
       <ErrorBox message={query.error.message}>
@@ -98,7 +97,6 @@ export function ProductGrid({ query, header, empty, onPressItem, listRef }) {
 const styles = StyleSheet.create({
   list: { flexGrow: 1, padding: spacing.lg },
   row: { gap: spacing.md, marginBottom: spacing.lg },
-  loading: { marginTop: spacing.xxl },
   footer: { alignItems: "center", paddingVertical: spacing.md },
   footerText: { ...textStyles.caption, color: colors.textSecondary },
 });
