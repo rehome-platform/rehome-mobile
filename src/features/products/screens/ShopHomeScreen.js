@@ -6,12 +6,12 @@ import { takePendingRedirect } from "@/stores/pendingRedirect";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, radius, spacing, textStyles } from "@/theme";
 import { Screen } from "@/components/ui/Screen";
-import { ChipGroup } from "@/components/ui/ChipGroup";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { NoteBox } from "@/components/ui/NoteBox";
 import { useCategoryOptions } from "@/features/catalog/hooks/useCatalogOptions";
 import { useProducts } from "../hooks/useProducts";
+import { CategoryStrip } from "../components/CategoryStrip";
 import { ProductGrid } from "../components/ProductGrid";
+import { TrustStrip } from "../components/TrustStrip";
 import { CartButton } from "@/features/cart/components/CartButton";
 import { ChatButton } from "@/features/chat/components/ChatButton";
 import { BellButton } from "@/features/notifications/components/BellButton";
@@ -23,7 +23,6 @@ const ALL = "ALL";
 // BR-01 · Trang chủ Mua sắm (Guest xem được)
 export default function ShopHomeScreen() {
   const [categoryId, setCategoryId] = useState(ALL);
-  const [showNote, setShowNote] = useState(true); // ẩn trong lúc app còn mở; mở lại app thì hiện lại
   const listRef = useRef(null);
   const status = useAuthStore((s) => s.status);
 
@@ -50,37 +49,23 @@ export default function ShopHomeScreen() {
 
   const header = (
     <View style={styles.listHeader}>
-      {showNote ? (
-        <NoteBox>
-          <View style={styles.noteRow}>
-            <Text style={styles.noteText}>
-              Mọi món trên ReHome đều đã qua kiểm định tại địa điểm ký gửi. Mỗi
-              món là duy nhất — bán rồi là hết.
-            </Text>
-            <Pressable
-              onPress={() => setShowNote(false)}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Ẩn ghi chú"
-            >
-              <Ionicons name="close" size={18} color={colors.textSecondary} />
-            </Pressable>
-          </View>
-        </NoteBox>
-      ) : null}
-      <Text style={styles.sectionTitle}>Mới lên sàn</Text>
+      <TrustStrip />
+      {/* BE xếp món Nổi bật lên trước → không ghi "Mới lên sàn" */}
+      <Text style={styles.sectionTitle}>
+        {categoryId === ALL
+          ? "Dành cho bạn"
+          : chips.find((c) => c.value === categoryId)?.label}
+      </Text>
     </View>
   );
 
   return (
     <Screen edges={["top"]} padded={false} header={<ShopHeader />}>
-      <ChipGroup
-        horizontal
+      <CategoryStrip
         options={chips}
         value={categoryId}
+        allValue={ALL}
         onChange={onChangeCategory}
-        style={styles.chips}
-        contentStyle={styles.chipsContent}
       />
       <ProductGrid
         query={query}
@@ -157,15 +142,6 @@ const styles = StyleSheet.create({
   },
   searchText: { ...textStyles.body, color: colors.textSecondary, flex: 1 },
   pressed: { opacity: 0.7 },
-  chips: {
-    paddingVertical: spacing.md,
-    backgroundColor: colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.neutral,
-  },
-  chipsContent: { paddingHorizontal: spacing.lg },
   listHeader: { gap: spacing.md, marginBottom: spacing.md },
-  noteRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
-  noteText: { ...textStyles.body, color: colors.textSecondary, flex: 1 },
   sectionTitle: { ...textStyles.heading, color: colors.text },
 });
