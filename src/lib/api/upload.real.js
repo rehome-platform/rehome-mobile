@@ -1,3 +1,4 @@
+import { UPLOAD_FOLDER } from "@/constants/upload";
 import { api, unwrap } from "./client";
 
 const MIME_BY_EXT = {
@@ -28,7 +29,8 @@ export async function uploadFile(file, folder) {
     await api.post("/uploads", form, {
       params: { folder },
       headers: { "Content-Type": "multipart/form-data" },
-      timeout: 60000, // ảnh lớn + máy chủ chậm
+      // ảnh lớn + máy chủ chậm; PRODUCTS còn chờ AI kiểm ảnh (BE chờ tối đa 60 giây)
+      timeout: folder === UPLOAD_FOLDER.PRODUCTS ? 90000 : 60000,
     }),
   );
 }
