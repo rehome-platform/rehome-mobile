@@ -25,6 +25,7 @@ import { formatVnd } from "@/utils/money";
 import { showToast } from "@/utils/toast";
 import {
   counterRoundsLeft,
+  isCounterAccepted,
   formatRate,
   getProductView,
   productTiming,
@@ -341,8 +342,8 @@ export default function ReconsignScreen() {
                 {formatVnd(decision.memberCounterPrice)}
               </Text>
               . ReHome sẽ chấp nhận, đề xuất giá khác hoặc giữ giá trong khoảng{" "}
-              {RECONSIGN_LIMITS.MODERATOR_RESPONSE_DAYS} ngày, rồi bạn xác nhận
-              biên nhận lần cuối.
+              {RECONSIGN_LIMITS.MODERATOR_RESPONSE_DAYS} ngày, rồi bạn xem và
+              xác nhận biên nhận mới.
             </Text>
             {decision.memberCounterNote ? (
               <Text style={styles.muted}>
@@ -399,8 +400,9 @@ export default function ReconsignScreen() {
             </Text>
             {negotiation && roundsLeft === 0 ? (
               <Text style={styles.muted}>
-                Bạn đã dùng hết lượt đề xuất giá: chỉ còn xác nhận hoặc không
-                đồng ý.
+                {isCounterAccepted(product)
+                  ? "Đây là giá bạn đề xuất: bạn xác nhận để hàng lên sàn lại, hoặc không đồng ý để nhận lại hàng."
+                  : "Bạn đã dùng hết lượt đề xuất giá: chỉ còn xác nhận hoặc không đồng ý."}
               </Text>
             ) : null}
           </View>
@@ -447,8 +449,9 @@ export default function ReconsignScreen() {
         />
 
         <NoteBox>
-          Hàng vẫn đang giữ tại địa điểm ký gửi, chưa đăng bán. Khi ReHome đề
-          xuất giá, bạn xem và xác nhận biên nhận mới để hàng lên sàn lại.
+          {proposed
+            ? "Hàng vẫn đang giữ tại địa điểm ký gửi, chưa đăng bán. Bạn xác nhận biên nhận mới thì hàng lên sàn lại."
+            : "Hàng vẫn đang giữ tại địa điểm ký gửi, chưa đăng bán. Khi ReHome đề xuất giá, bạn xem và xác nhận biên nhận mới để hàng lên sàn lại."}
         </NoteBox>
 
         <MessageWarehouseButton
