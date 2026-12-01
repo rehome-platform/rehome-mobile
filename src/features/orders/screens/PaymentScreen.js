@@ -3,7 +3,6 @@ import {
   Alert,
   AppState,
   BackHandler,
-  Image,
   Linking,
   Pressable,
   StyleSheet,
@@ -11,6 +10,7 @@ import {
   View,
   ActivityIndicator,
 } from "react-native";
+import { RemoteImage } from "@/components/ui/RemoteImage";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { ErrorBox } from "@/components/ui/ErrorBox";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -374,7 +374,7 @@ function PaymentView({ initialOrders, fromStore = false }) {
                 accessibilityLabel={`Xem ảnh ${orderLabel(o)}`}
                 style={styles.thumb}
               >
-                <Image
+                <RemoteImage
                   source={{ uri: orderThumb(o) }}
                   style={StyleSheet.absoluteFill}
                 />

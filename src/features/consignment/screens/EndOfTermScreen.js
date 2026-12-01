@@ -2,12 +2,12 @@ import { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Image,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { RemoteImage } from "@/components/ui/RemoteImage";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
@@ -217,7 +217,7 @@ function EndOfTermBody({ product, header, initialChoice }) {
       <View style={styles.content}>
         <View style={styles.product}>
           {product.photoUrl ? (
-            <Image source={{ uri: product.photoUrl }} style={styles.thumb} />
+            <RemoteImage source={{ uri: product.photoUrl }} style={styles.thumb} />
           ) : (
             <View style={styles.thumb} />
           )}

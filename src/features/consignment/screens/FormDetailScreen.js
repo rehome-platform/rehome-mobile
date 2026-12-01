@@ -1,6 +1,5 @@
 import {
   ActivityIndicator,
-  Image,
   Linking,
   Pressable,
   RefreshControl,
@@ -9,6 +8,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { RemoteImage } from "@/components/ui/RemoteImage";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
@@ -330,7 +330,7 @@ export default function FormDetailScreen() {
                 accessibilityLabel={`Xem ${photos.length} ảnh sản phẩm`}
                 style={styles.thumb}
               >
-                <Image source={{ uri: thumb }} style={styles.thumbImage} />
+                <RemoteImage source={{ uri: thumb }} style={styles.thumbImage} />
                 {photos.length > 1 ? (
                   <Text style={styles.thumbCount}>+{photos.length - 1}</Text>
                 ) : null}

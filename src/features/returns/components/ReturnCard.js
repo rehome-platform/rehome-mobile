@@ -1,4 +1,5 @@
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { RemoteImage } from "@/components/ui/RemoteImage";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
 import { formatVnd } from "@/utils/money";
@@ -88,7 +89,7 @@ export function ReturnCard({ item: r, onPress }) {
         <View style={styles.body}>
           <View style={styles.thumb}>
             {first.thumbnailUrl ? (
-              <Image
+              <RemoteImage
                 source={{ uri: first.thumbnailUrl }}
                 style={StyleSheet.absoluteFill}
               />

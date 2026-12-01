@@ -1,4 +1,5 @@
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { RemoteImage } from "@/components/ui/RemoteImage";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
 import { formatVnd } from "@/utils/money";
@@ -27,7 +28,7 @@ export function OutfitSuggestionStrip({ title, items, selectedId, onPick, onMore
             >
               <View style={styles.photo}>
                 {p.thumbnailUrl ? (
-                  <Image source={{ uri: p.thumbnailUrl }} style={StyleSheet.absoluteFill} />
+                  <RemoteImage source={{ uri: p.thumbnailUrl }} style={StyleSheet.absoluteFill} />
                 ) : (
                   <Ionicons name="shirt-outline" size={24} color={colors.textSecondary} />
                 )}

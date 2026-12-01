@@ -1,5 +1,6 @@
 import dayjs from "dayjs";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { RemoteImage } from "@/components/ui/RemoteImage";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
 import {
@@ -133,6 +134,11 @@ function Detail({ product, view }) {
 
 export function ProductCard({ product, onPress }) {
   const view = getProductView(product);
+  // Đã kết thúc: chỉ mờ ảnh, chữ giữ rõ để đọc được
+  const thumbStyle = [
+    styles.thumb,
+    view === PRODUCT_VIEW.ENDED && styles.faded,
+  ];
   return (
     <Pressable
       onPress={onPress}
@@ -142,14 +148,13 @@ export function ProductCard({ product, onPress }) {
         (view === PRODUCT_VIEW.AWAITING_DECISION ||
           view === PRODUCT_VIEW.DEGRADED_DECISION) &&
           styles.attention,
-        view === PRODUCT_VIEW.ENDED && styles.faded,
         pressed && styles.pressed,
       ]}
     >
       {product.photoUrl ? (
-        <Image source={{ uri: product.photoUrl }} style={styles.thumb} />
+        <RemoteImage source={{ uri: product.photoUrl }} style={thumbStyle} />
       ) : (
-        <View style={styles.thumb}>
+        <View style={thumbStyle}>
           <Ionicons
             name="shirt-outline"
             size={24}

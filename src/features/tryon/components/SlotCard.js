@@ -1,11 +1,11 @@
 import {
   ActivityIndicator,
-  Image,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { RemoteImage } from "@/components/ui/RemoteImage";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
 import { Button } from "@/components/ui/Button";
@@ -62,7 +62,7 @@ export function SlotCard({ slot, item, locked, aiPick, aiLoading, onPick, onRemo
       </View>
       <View style={styles.photo}>
         {item.thumbnailUrl ? (
-          <Image
+          <RemoteImage
             source={{ uri: item.thumbnailUrl }}
             style={StyleSheet.absoluteFill}
           />

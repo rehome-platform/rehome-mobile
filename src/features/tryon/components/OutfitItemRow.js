@@ -1,4 +1,5 @@
-import { Image, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { RemoteImage } from "@/components/ui/RemoteImage";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
 import { formatVnd } from "@/utils/money";
@@ -11,7 +12,7 @@ export function OutfitItemRow({ item, right }) {
     <View style={[styles.row, !available && styles.dim]}>
       <View style={styles.thumb}>
         {item.thumbnailUrl ? (
-          <Image
+          <RemoteImage
             source={{ uri: item.thumbnailUrl }}
             style={StyleSheet.absoluteFill}
           />

@@ -1,4 +1,5 @@
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { RemoteImage } from "@/components/ui/RemoteImage";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
 import { discountPercent } from "@/utils/money";
@@ -24,7 +25,7 @@ export function ProductCard({ product, onPress, style, showMine = true }) {
     >
       <View style={styles.photo}>
         {product.thumbnailUrl ? (
-          <Image
+          <RemoteImage
             source={{ uri: product.thumbnailUrl }}
             style={StyleSheet.absoluteFill}
             resizeMode="cover"

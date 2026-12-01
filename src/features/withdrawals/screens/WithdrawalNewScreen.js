@@ -3,12 +3,12 @@ import {
   ActivityIndicator,
   Alert,
   AppState,
-  Image,
   Linking,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { RemoteImage } from "@/components/ui/RemoteImage";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
@@ -70,7 +70,7 @@ function ProductRow({ product, fee }) {
   return (
     <View style={styles.productRow}>
       {product.photoUrl ? (
-        <Image source={{ uri: product.photoUrl }} style={styles.thumb} />
+        <RemoteImage source={{ uri: product.photoUrl }} style={styles.thumb} />
       ) : (
         <View style={styles.thumb} />
       )}

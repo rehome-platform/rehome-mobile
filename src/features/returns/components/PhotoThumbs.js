@@ -1,4 +1,5 @@
-import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { RemoteImage } from "@/components/ui/RemoteImage";
 import { colors, radius, spacing } from "@/theme";
 import { usePhotoViewer } from "@/components/ui/PhotoViewer";
 
@@ -17,7 +18,7 @@ export function PhotoThumbs({ urls }) {
             accessibilityLabel={`Xem ảnh ${i + 1}`}
             style={styles.thumb}
           >
-            <Image source={{ uri: u }} style={StyleSheet.absoluteFill} />
+            <RemoteImage source={{ uri: u }} style={StyleSheet.absoluteFill} />
           </Pressable>
         ))}
       </View>
