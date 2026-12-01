@@ -1,4 +1,5 @@
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { RemoteImage } from "@/components/ui/RemoteImage";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
@@ -21,7 +22,7 @@ export function OrderLine({ line, faded }) {
     >
       <View style={styles.thumb}>
         {line.thumbnailUrl ? (
-          <Image
+          <RemoteImage
             source={{ uri: line.thumbnailUrl }}
             style={StyleSheet.absoluteFill}
           />

@@ -1,4 +1,5 @@
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { RemoteImage } from "@/components/ui/RemoteImage";
 import { Ionicons } from "@expo/vector-icons";
 import dayjs from "dayjs";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
@@ -72,15 +73,17 @@ export function FormCard({ form, onPress }) {
       accessibilityRole="button"
       style={({ pressed }) => [
         styles.card,
-        faded && styles.faded,
         pressed && styles.pressed,
       ]}
     >
       <View style={styles.row}>
         {form.thumbnailUrl ? (
-          <Image source={{ uri: form.thumbnailUrl }} style={styles.thumb} />
+          <RemoteImage
+            source={{ uri: form.thumbnailUrl }}
+            style={[styles.thumb, faded && styles.faded]}
+          />
         ) : (
-          <View style={styles.thumb}>
+          <View style={[styles.thumb, faded && styles.faded]}>
             <Ionicons
               name="shirt-outline"
               size={24}

@@ -317,9 +317,6 @@ export default function ReconsignScreen() {
           <ProductBadge product={product} />
         </View>
 
-        <Text style={styles.sectionTitle}>TIẾN TRÌNH</Text>
-        <StatusTimeline steps={steps} />
-
         {stage === RS.AWAITING_PRICE ? (
           <View style={styles.infoBox}>
             <Text style={styles.boxTitle}>Đang chờ ReHome phản hồi</Text>
@@ -408,6 +405,9 @@ export default function ReconsignScreen() {
             ) : null}
           </View>
         ) : null}
+
+        <Text style={styles.sectionTitle}>TIẾN TRÌNH</Text>
+        <StatusTimeline steps={steps} />
 
         {history.length ? (
           <>

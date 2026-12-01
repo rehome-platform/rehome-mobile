@@ -1,4 +1,5 @@
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { RemoteImage } from "@/components/ui/RemoteImage";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
 import { Button } from "@/components/ui/Button";
@@ -155,7 +156,7 @@ export function OrderCard({ order, onPress, ...actions }) {
         <View style={styles.body}>
           <View style={styles.thumb}>
             {first.thumbnailUrl ? (
-              <Image
+              <RemoteImage
                 source={{ uri: first.thumbnailUrl }}
                 style={StyleSheet.absoluteFill}
               />

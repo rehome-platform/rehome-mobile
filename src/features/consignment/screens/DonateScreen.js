@@ -2,11 +2,11 @@ import { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Image,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { RemoteImage } from "@/components/ui/RemoteImage";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
@@ -194,7 +194,7 @@ export default function DonateScreen() {
     >
       <View style={styles.productRow}>
         {p.photoUrl ? (
-          <Image source={{ uri: p.photoUrl }} style={styles.thumb} />
+          <RemoteImage source={{ uri: p.photoUrl }} style={styles.thumb} />
         ) : (
           <View style={styles.thumb} />
         )}

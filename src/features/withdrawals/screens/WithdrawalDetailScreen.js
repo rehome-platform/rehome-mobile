@@ -1,11 +1,11 @@
 import {
   ActivityIndicator,
-  Image,
   Linking,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { RemoteImage } from "@/components/ui/RemoteImage";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import dayjs from "dayjs";
 import { colors, fonts, radius, spacing, textStyles, tones } from "@/theme";
@@ -223,7 +223,7 @@ export default function WithdrawalDetailScreen() {
     >
       <View style={styles.productRow}>
         {w.photoUrl ? (
-          <Image source={{ uri: w.photoUrl }} style={styles.thumb} />
+          <RemoteImage source={{ uri: w.photoUrl }} style={styles.thumb} />
         ) : (
           <View style={styles.thumb} />
         )}

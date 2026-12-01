@@ -1,13 +1,13 @@
 import {
   ActivityIndicator,
   FlatList,
-  Image,
   Pressable,
   RefreshControl,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { RemoteImage } from "@/components/ui/RemoteImage";
 import { Redirect, router } from "expo-router";
 import dayjs from "dayjs";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
@@ -58,7 +58,7 @@ function SoldOrderCard({ order: o }) {
         >
           <View style={styles.thumb}>
             {it.thumbnailUrl ? (
-              <Image
+              <RemoteImage
                 source={{ uri: it.thumbnailUrl }}
                 style={StyleSheet.absoluteFill}
               />

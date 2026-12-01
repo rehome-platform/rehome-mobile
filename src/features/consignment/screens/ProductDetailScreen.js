@@ -1,6 +1,5 @@
 import {
   ActivityIndicator,
-  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -8,6 +7,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { RemoteImage } from "@/components/ui/RemoteImage";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
@@ -77,7 +77,7 @@ function ProductHead({ product }) {
           accessibilityRole="imagebutton"
           accessibilityLabel="Xem ảnh sản phẩm"
         >
-          <Image source={{ uri: product.photoUrl }} style={styles.thumb} />
+          <RemoteImage source={{ uri: product.photoUrl }} style={styles.thumb} />
         </Pressable>
       ) : (
         <View style={styles.thumb} />

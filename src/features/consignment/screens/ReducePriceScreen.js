@@ -2,11 +2,11 @@ import { useMemo } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Image,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { RemoteImage } from "@/components/ui/RemoteImage";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -98,7 +98,7 @@ function MiniHead({ product }) {
   return (
     <View style={styles.mini}>
       {product.photoUrl ? (
-        <Image source={{ uri: product.photoUrl }} style={styles.miniThumb} />
+        <RemoteImage source={{ uri: product.photoUrl }} style={styles.miniThumb} />
       ) : (
         <View style={styles.miniThumb} />
       )}

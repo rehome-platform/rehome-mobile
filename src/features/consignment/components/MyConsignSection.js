@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -45,21 +45,46 @@ const EMPTY = {
   [G.ENDED]: "Không có món nào đã kết thúc.",
 };
 
+// Có món đang chờ CHÍNH bạn xử lý → đưa tab "Chờ xử lý" lên đầu
+const tabsOf = (stages) =>
+  stages[G.HANDLING].some((i) => i.needsAction)
+    ? [
+        ...CONSIGN_STAGE_TABS.filter((t) => t.value === G.HANDLING),
+        ...CONSIGN_STAGE_TABS.filter((t) => t.value !== G.HANDLING),
+      ]
+    : CONSIGN_STAGE_TABS;
+
 // Thanh tab cuộn ngang: nhãn + số món + chấm đỏ nếu có việc chờ CHÍNH bạn làm
-function StageTabs({ value, onChange, stages }) {
+// tabs: thứ tự tab (xem tabsOf). Tab đang chọn luôn được cuộn vào giữa tầm nhìn
+function StageTabs({ tabs, value, onChange, stages }) {
+  const scroll = useRef(null);
+  const left = useRef({});
+  const reveal = (v) => {
+    if (left.current[v] != null)
+      scroll.current?.scrollTo({
+        x: Math.max(0, left.current[v] - spacing.xl),
+        animated: true,
+      });
+  };
+  useEffect(() => reveal(value), [value]);
   return (
     <ScrollView
+      ref={scroll}
       horizontal
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.tabs}
     >
-      {CONSIGN_STAGE_TABS.map((t) => {
+      {tabs.map((t) => {
         const list = stages[t.value];
         const active = t.value === value;
         const alert = list.some((i) => i.needsAction);
         return (
           <Pressable
             key={t.value}
+            onLayout={(e) => {
+              left.current[t.value] = e.nativeEvent.layout.x;
+              if (active) reveal(t.value);
+            }}
             onPress={() => onChange(t.value)}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
@@ -89,10 +114,11 @@ export function MyConsignSection() {
   const [picked, setPicked] = useState(null); // null = chưa bấm tab nào
 
   // Lần đầu: tự mở tab có việc cần làm → tab đầu có món → Chờ duyệt
+  const tabs = tabsOf(stages);
   const autoTab =
-    CONSIGN_STAGE_TABS.find((t) => stages[t.value].some((i) => i.needsAction))
+    tabs.find((t) => stages[t.value].some((i) => i.needsAction))
       ?.value ??
-    CONSIGN_STAGE_TABS.find((t) => stages[t.value].length)?.value ??
+    tabs.find((t) => stages[t.value].length)?.value ??
     G.PENDING;
   const tab = picked ?? autoTab;
 
@@ -122,7 +148,12 @@ export function MyConsignSection() {
 
   const header = (
     <View style={styles.header}>
-      <StageTabs value={tab} onChange={setPicked} stages={stages} />
+      <StageTabs
+        tabs={tabs}
+        value={tab}
+        onChange={setPicked}
+        stages={stages}
+      />
       {/* Mức tối đa theo gói thành viên (GET /memberships/me → consignmentForms) + gợi ý nâng cấp khi đủ mức */}
       {tab === G.PENDING ? (
         <ConsignMembershipHint kind="pending" pendingCount={pendingCount} />

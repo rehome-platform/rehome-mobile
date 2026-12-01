@@ -86,6 +86,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.neutral,
   },
   lineDone: { backgroundColor: colors.primary },
-  label: { ...textStyles.caption, color: colors.textSecondary },
+  // Nhãn rộng hơn cột ("Thương hiệu") → tràn đều hai bên, không bị cắt
+  label: {
+    width: 80,
+    marginHorizontal: -8,
+    textAlign: "center",
+    ...textStyles.caption,
+    color: colors.textSecondary,
+  },
   labelActive: { fontFamily: fonts.semibold, color: colors.text },
 });

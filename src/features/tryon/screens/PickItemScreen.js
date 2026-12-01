@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
-  Image,
   StyleSheet,
   Text,
   useWindowDimensions,
   View,
 } from "react-native";
+import { RemoteImage } from "@/components/ui/RemoteImage";
 import { router, useLocalSearchParams } from "expo-router";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
 import { Screen } from "@/components/ui/Screen";
@@ -116,7 +116,7 @@ export default function PickItemScreen() {
         <View style={styles.base}>
           <View style={styles.baseThumb}>
             {base.data.thumbnailUrl ? (
-              <Image
+              <RemoteImage
                 source={{ uri: base.data.thumbnailUrl }}
                 style={StyleSheet.absoluteFill}
               />

@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { StatusBar } from "react-native";
 import {
   router,
   Stack,
@@ -60,10 +61,19 @@ export default function RootLayout() {
     if (fontsLoaded) SplashScreen.hideAsync();
   }, [fontsLoaded]);
   if (!fontsLoaded) return null; // splash native vẫn đang hiện (thường < 1 giây)
-  if (status === "loading") return <BootSplash />; // AU-01: đang kiểm tra đăng nhập
+  // Nền app sáng → giờ, sóng, pin trên thanh trạng thái phải chữ tối
+  const statusBar = <StatusBar barStyle="dark-content" />;
+  if (status === "loading")
+    return (
+      <>
+        {statusBar}
+        <BootSplash />
+      </>
+    ); // AU-01: đang kiểm tra đăng nhập
 
   return (
     <QueryClientProvider client={queryClient}>
+      {statusBar}
       <Stack screenOptions={{ headerShown: false }}>
         {/* Guest + Member */}
         <Stack.Protected guard={!isOrg}>

@@ -1,13 +1,13 @@
 import { useState } from "react";
 import {
   FlatList,
-  Image,
   Pressable,
   StyleSheet,
   Text,
   useWindowDimensions,
   View,
 } from "react-native";
+import { RemoteImage } from "@/components/ui/RemoteImage";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
 import { usePhotoViewer } from "@/components/ui/PhotoViewer";
@@ -43,7 +43,7 @@ export function PhotoCarousel({ photos = [], dimmed = false, label }) {
               accessibilityRole="imagebutton"
               accessibilityLabel={`Xem ảnh ${i + 1}`}
             >
-              <Image source={{ uri: item.url }} style={size} resizeMode="cover" />
+              <RemoteImage source={{ uri: item.url }} style={size} resizeMode="cover" />
             </Pressable>
           )}
         />

@@ -177,7 +177,8 @@ function OwnershipClause({ no, days }) {
         Hết {days} ngày, bạn chọn nhận lại hàng hoặc ký gửi lại{" "}
         <Text style={styles.bold}>trước hạn ReHome thông báo</Text> trên ứng
         dụng. Quá hạn mà không phản hồi, hàng được xem là vô thừa nhận:{" "}
-        <Text style={styles.bold}>bạn mất quyền sở hữu</Text>.
+        <Text style={styles.bold}>bạn mất quyền sở hữu</Text>, ReHome chuyển
+        hàng cho tổ chức từ thiện đối tác và không bồi hoàn.
       </Text>
     </View>
   );
