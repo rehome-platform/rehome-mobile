@@ -25,6 +25,7 @@ import {
   missingSlots,
   suggestName,
 } from "@/features/consignment/utils/consignItem";
+import { ERROR_CODES } from "@/constants/errorCodes";
 import { saveItemDraft } from "@/features/consignment/utils/consignDraft";
 import { CategoryPicker } from "../components/CategoryPicker";
 import { BrandPicker } from "../components/BrandPicker";
@@ -143,6 +144,11 @@ export default function ItemEditorScreen() {
       saveItem(saved);
       leave();
     } catch (e) {
+      // Ảnh mặt trước / mặt sau không phải quần áo → về bước Ảnh để chụp lại
+      if (e.code === ERROR_CODES.PRODUCT_IMAGE_NOT_CLOTHING) {
+        setPhotoError(e.message);
+        go(2);
+      }
       Alert.alert("Chưa lưu được món", e.message);
     } finally {
       setSaving(false);

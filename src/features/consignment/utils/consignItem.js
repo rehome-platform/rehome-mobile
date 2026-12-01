@@ -1,6 +1,7 @@
 import {
   conditionLabel,
   groupOfCategory,
+  isClothingChecked,
   photoSlotsOf,
 } from "@/constants/consignItem";
 
@@ -35,6 +36,23 @@ export const orderedPhotos = (item) => [
     .filter(Boolean),
   ...(item.photos?.extra ?? []),
 ];
+
+// Cùng thứ tự orderedPhotos: nhãn khung nếu ảnh đó phải kiểm là quần áo, không kiểm → null
+export const photoChecks = (item) => [
+  ...photoSlotsOf(item.group)
+    .filter((s) => item.photos?.[s.key])
+    .map((s) => (isClothingChecked(item.group, s.key) ? s.label : null)),
+  ...(item.photos?.extra ?? []).map(() => null),
+];
+
+// Form đang sửa: ảnh là danh sách phẳng, 2 ảnh đầu = mặt trước, mặt sau (thứ tự lúc gửi)
+export const formPhotoChecks = (categoryName, photos) => {
+  const group = groupOfCategory(categoryName);
+  const slots = photoSlotsOf(group);
+  return photos.map((_, i) =>
+    i < 2 && isClothingChecked(group, slots[i].key) ? slots[i].label : null,
+  );
+};
 
 // Ô bắt buộc còn thiếu → nhãn để báo lỗi ("Mặt sau, Tem mác & size")
 export const missingSlots = (item) =>

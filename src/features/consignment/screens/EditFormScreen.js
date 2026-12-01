@@ -33,8 +33,8 @@ import {
   consignFormSchema,
   formToValues,
 } from "@/features/consignment/schemas";
-import { uploadPhotos } from "@/features/consignment/utils/photos";
-import { descriptionOf } from "@/features/consignment/utils/consignItem";
+import { uploadConsignPhotos } from "@/features/consignment/utils/photos";
+import { descriptionOf, formPhotoChecks } from "@/features/consignment/utils/consignItem";
 import { ConsignFormFields } from "@/features/consignment/components/ConsignFormFields";
 
 const goBack = () =>
@@ -114,7 +114,10 @@ function EditFormBody({ form }) {
   const save = useMutation({
     mutationFn: async (values) => {
       const { photos, ...rest } = values;
-      const photoUrls = await uploadPhotos(photos);
+      const photoUrls = await uploadConsignPhotos(
+        photos,
+        formPhotoChecks(form.categoryName, photos),
+      );
       // API 18: body giống API 15, gửi kèm kho cũ (không đổi kho khi sửa).
       // BE ghi đè size / tình trạng theo body → màn này chưa có ô sửa nên gửi lại giá trị cũ
       return consignmentApi.updateForm(form.id, {

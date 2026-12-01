@@ -32,6 +32,7 @@ import { ERROR_CODES } from "@/constants/errorCodes";
 import { RETURN_LIMITS, RETURN_REASONS } from "@/constants/returns";
 import { ORDER_STATUS } from "@/constants/order";
 import { PhotoPicker } from "@/features/consignment/components/PhotoPicker";
+import { UPLOAD_FOLDER } from "@/constants/upload";
 import { uploadPhotos } from "@/features/consignment/utils/photos";
 import { useAddresses } from "@/features/addresses/hooks/useAddresses";
 import { useOrder } from "@/features/orders/hooks/useOrders";
@@ -121,7 +122,10 @@ export default function ReturnFormScreen() {
   });
 
   const submit = useReturnMutation(async (values) => {
-    const photoUrls = await uploadPhotos(values.photos);
+    const photoUrls = await uploadPhotos(
+      values.photos,
+      UPLOAD_FOLDER.RETURN_REQUESTS,
+    );
     return returnsApi.createReturn(orderId, {
       reason: buildReasonText(values.reasonKey, values.detail),
       photoUrls,

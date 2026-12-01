@@ -106,6 +106,13 @@ const HAT_SLOTS = [
   },
 ];
 
+// Khung phải thấy rõ quần áo (BE kiểm bằng AI). Tem mác, chi tiết lỗi, ảnh thêm chụp cận → không kiểm.
+// Giày, mũ, nhóm Khác: AI của BE chưa nhận → không kiểm
+const CHECKED_GROUPS = ["TOP", "BOTTOM", "DRESS"];
+const CHECKED_SLOTS = ["front", "back"];
+export const isClothingChecked = (group, slotKey) =>
+  CHECKED_GROUPS.includes(group) && CHECKED_SLOTS.includes(slotKey);
+
 export const photoSlotsOf = (group) =>
   group === "SHOES" ? SHOES_SLOTS : group === "HAT" ? HAT_SLOTS : CLOTHES_SLOTS;
 
