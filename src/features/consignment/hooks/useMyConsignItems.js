@@ -60,6 +60,26 @@ function makeListed(products) {
     reconsignedKeys.has(nameKey(form.productName, form.warehouseName));
 }
 
+// Màn chi tiết yêu cầu: tìm SẢN PHẨM đã sinh ra từ yêu cầu này (cùng cách nối như makeListed).
+// Chưa nhập kho → null
+export function listedProductOf(form, products) {
+  if (form.productId)
+    return products.find((p) => p.id === form.productId) ?? { id: form.productId };
+  const byReceipt = products.find(
+    (p) => form.receiptId && p.receiptId === form.receiptId,
+  );
+  if (byReceipt) return byReceipt;
+  const key = nameKey(form.productName, form.warehouse?.name ?? form.warehouseName);
+  return (
+    products.find(
+      (p) =>
+        p.endOfTermDecision?.newReceiptId &&
+        p.endOfTermDecision.newReceiptId === p.receiptId &&
+        nameKey(p.name, p.warehouseName) === key,
+    ) ?? null
+  );
+}
+
 function stageOfProduct(product, view) {
   if (view === V.SELLING || view === V.HAS_ORDER) return G.SELLING;
   if (view !== V.ENDED) return G.HANDLING;
