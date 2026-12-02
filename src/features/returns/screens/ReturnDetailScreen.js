@@ -171,9 +171,14 @@ function Section({ title, children }) {
 
 function MoneyRow({ label, value, strong }) {
   return (
+    // Nhãn co / xuống dòng, số tiền giữ nguyên: số to (285.000 đ) từng đẩy nhãn bị cắt còn "Đã hoàn vào"
     <View style={styles.moneyRow}>
-      <Text style={strong ? styles.strong : styles.muted}>{label}</Text>
-      <Text style={strong ? styles.total : styles.text}>{value}</Text>
+      <Text style={[strong ? styles.strong : styles.muted, styles.moneyLabel]}>
+        {label}
+      </Text>
+      <Text style={[strong ? styles.total : styles.text, styles.moneyValue]}>
+        {value}
+      </Text>
     </View>
   );
 }
@@ -629,7 +634,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "baseline",
+    gap: spacing.sm,
   },
+  moneyLabel: { flex: 1 },
+  moneyValue: { flexShrink: 0, textAlign: "right" },
   total: { ...textStyles.title, fontFamily: fonts.bold, color: colors.text },
   balance: {
     gap: spacing.xs,
