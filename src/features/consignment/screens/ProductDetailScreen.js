@@ -265,8 +265,13 @@ function OrderBody({ product }) {
       />
       <NoteBox>
         {`Hoa hồng chốt theo kỳ đang chạy lúc đơn được đặt` +
+          // BE trả orderedAt (thời điểm đặt), không có orderedDay → hiện ngày đặt; thiếu thì chỉ ghi kỳ
           (order?.orderedTerm
-            ? ` (kỳ ${order.orderedTerm}, ngày ${order.orderedDay})`
+            ? ` (kỳ ${order.orderedTerm}${
+                order.orderedAt
+                  ? `, đặt ngày ${dayjs(order.orderedAt).format("DD/MM/YYYY")}`
+                  : ""
+              })`
             : "") +
           `. Đơn giao xong sang kỳ sau vẫn tính ${formatRate(rate)}.`}
       </NoteBox>
