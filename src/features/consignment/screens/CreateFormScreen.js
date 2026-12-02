@@ -72,8 +72,14 @@ export default function CreateFormScreen() {
     reset();
     const item = formToItem(form);
     saveItem(item);
-    if (form.warehouse) setWarehouse(form.warehouse);
-    router.push({ pathname: "/consign-forms/item", params: { key: item.key } });
+    if (form.warehouse) {
+      setWarehouse(form.warehouse);
+      setStep(1); // đã có địa điểm cũ → sửa xong về thẳng danh sách món, không hỏi lại địa điểm
+    }
+    router.push({
+      pathname: "/consign-forms/item",
+      params: { key: item.key, rejectReason: form.rejectReason ?? "" },
+    });
   }, [fromFormId]);
 
   // Mở lại nháp đã lưu trên server (chưa có món nào trong lần gửi đang soạn). Chạy 1 lần
