@@ -1,3 +1,4 @@
+import { ERROR_CODES } from "@/constants/errorCodes";
 import { UPLOAD_FOLDER } from "@/constants/upload";
 import { api, unwrap } from "./client";
 
@@ -16,21 +17,48 @@ const mimeOf = (file) =>
   file.mimeType ??
   "image/jpeg";
 
-// POST /uploads (multipart: file + ?folder=UPLOAD_FOLDER). Trả {url, originalFileName, contentType, sizeBytes}
-// Lỗi: 413 FILE_TOO_LARGE · 400 FILE_TYPE_NOT_ALLOWED / FILE_CONTENT_MISMATCH / INVALID_UPLOAD_FOLDER
-export async function uploadFile(file, folder) {
+const formOf = (file) => {
   const form = new FormData();
   form.append("file", {
     uri: file.uri,
     name: file.name ?? "file",
     type: mimeOf(file),
   });
-  return unwrap(
-    await api.post("/uploads", form, {
+  return form;
+};
+const MULTIPART = { "Content-Type": "multipart/form-data" };
+
+// POST /uploads (multipart: file + ?folder=UPLOAD_FOLDER). Không kiểm quần áo.
+// Trả {url, originalFileName, contentType, sizeBytes}
+// Lỗi: 413 FILE_TOO_LARGE · 400 FILE_TYPE_NOT_ALLOWED / FILE_CONTENT_MISMATCH / INVALID_UPLOAD_FOLDER
+const uploadPlain = async (file, folder) =>
+  unwrap(
+    await api.post("/uploads", formOf(file), {
       params: { folder },
-      headers: { "Content-Type": "multipart/form-data" },
-      // ảnh lớn + máy chủ chậm; PRODUCTS còn chờ AI kiểm ảnh (BE chờ tối đa 60 giây)
-      timeout: folder === UPLOAD_FOLDER.PRODUCTS ? 90000 : 60000,
+      headers: MULTIPART,
+      timeout: 60000, // ảnh lớn + máy chủ chậm
     }),
   );
+
+// AI của BE tạm không kiểm được (503 PRODUCT_IMAGE_VALIDATION_UNAVAILABLE), hoặc BE chưa có /uploads/products (404)
+const checkUnavailable = (e) =>
+  e?.code === ERROR_CODES.PRODUCT_IMAGE_VALIDATION_UNAVAILABLE ||
+  e?.status === 503 ||
+  e?.status === 404;
+
+// PRODUCTS → POST /uploads/products: BE kiểm bằng AI, không phải quần áo → 400 PRODUCT_IMAGE_NOT_CLOTHING.
+// AI tạm lỗi → vẫn tải qua /uploads để không chặn ký gửi; nhân viên còn kiểm định tận tay tại quầy
+export async function uploadFile(file, folder) {
+  if (folder !== UPLOAD_FOLDER.PRODUCTS) return uploadPlain(file, folder);
+  try {
+    return unwrap(
+      await api.post("/uploads/products", formOf(file), {
+        headers: MULTIPART,
+        timeout: 90000, // BE chờ AI tối đa 60 giây
+      }),
+    );
+  } catch (e) {
+    if (checkUnavailable(e)) return uploadPlain(file, folder);
+    throw e;
+  }
 }
