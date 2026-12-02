@@ -6,10 +6,10 @@ export const formatNumber = (value) => {
     .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 };
 
-// 1000000 → "1.000.000 đ"
+// 1000000 → "1.000.000 đ". Khoảng trắng không ngắt ( ): xuống dòng không tách "đ" khỏi số
 export const formatVnd = (value) => {
   const text = formatNumber(value);
-  return text ? `${text} đ` : "";
+  return text ? `${text} đ` : "";
 };
 
 // "1.000.000 đ" → 1000000. Không có chữ số nào → undefined (ô trống — zod báo "Nhập giá…")
