@@ -4,32 +4,34 @@ import { formatNumber, parseVnd } from "@/utils/money";
 
 // Ô nhập tiền: hiện "1.000.000" + chữ "đ" cuối ô; trả về number (ô trống → undefined)
 //
-// Con trỏ do ô tự giữ (không để người dùng đặt giữa số): ô tự chèn dấu chấm ngăn cách nên nếu con trỏ đứng
-// giữa số / ngay sau dấu chấm thì bấm xoá chỉ xoá dấu chấm → dấu chấm tự hiện lại, trông như "không xoá được";
-// gõ thêm thì số chen vào giữa (lỗi khi sửa giá đã điền sẵn — vd ký gửi lại từ yêu cầu bị từ chối).
-// - Bấm vào ô đang có số → CHỌN HẾT: gõ là thay giá mới, xoá là xoá hết
-// - Đang gõ → con trỏ luôn ở CUỐI: xoá từng chữ số, thêm số vào cuối
-export function MoneyField({ value, onChange, onFocus, ...props }) {
-  const text = formatNumber(value);
-  const [selectAll, setSelectAll] = useState(false);
-  const end = text.length;
+// Đang gõ → hiện số TRƠN ("350000"), rời ô mới thêm dấu chấm ("350.000").
+// Lý do: nếu vừa gõ vừa chèn dấu chấm, độ dài chữ đổi liên tục → Android đặt con trỏ lệch,
+// chữ số gõ nhanh chen vào giữa ("số nhảy"), xoá trúng dấu chấm thì dấu chấm tự hiện lại.
+// Ép con trỏ về cuối bằng `selection` cũng không chắc (Android áp selection trước khi cập nhật chữ).
+// Bấm vào ô đang có số → chọn hết (selectTextOnFocus): gõ là thay giá mới
+export function MoneyField({ value, onChange, onFocus, onBlur, ...props }) {
+  const [focused, setFocused] = useState(false);
+  // Math.round: giá từ BE có thể là 350000.00 → không để lọt dấu chấm thập phân vào số trơn
+  const raw = value == null || Number.isNaN(Number(value)) ? "" : String(Math.round(Number(value)));
+  const text = focused ? raw : formatNumber(value);
 
   return (
     <TextField
       {...props}
       keyboardType="number-pad"
-      maxLength={13} // tối đa "1.000.000.000"
+      maxLength={focused ? 10 : 13} // tối đa 1 tỷ: "1000000000" / "1.000.000.000"
       suffix="đ"
       value={text}
-      selection={selectAll ? { start: 0, end } : { start: end, end }}
+      selectTextOnFocus
       onFocus={(e) => {
-        setSelectAll(end > 0);
+        setFocused(true);
         onFocus?.(e);
       }}
-      onChangeText={(t) => {
-        setSelectAll(false);
-        onChange(parseVnd(t));
+      onBlur={(e) => {
+        setFocused(false);
+        onBlur?.(e);
       }}
+      onChangeText={(t) => onChange(parseVnd(t))}
     />
   );
 }
