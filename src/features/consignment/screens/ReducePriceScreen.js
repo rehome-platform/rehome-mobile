@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Pressable,
   StyleSheet,
   Text,
   View,
@@ -110,6 +111,60 @@ function MiniHead({ product }) {
         </Text>
       </View>
     </View>
+  );
+}
+
+// Khung giá đầu màn: giá đang bán (to) + giá sàn + còn giảm được bao nhiêu + đang nhận về bao nhiêu
+function PriceSummary({ product, rate }) {
+  const room = Math.max(0, product.currentPrice - product.floorPrice);
+  return (
+    <View style={styles.summary}>
+      <View style={styles.summaryMain}>
+        <Text style={styles.caption}>Giá đang bán</Text>
+        <Text style={styles.summaryPrice}>{formatVnd(product.currentPrice)}</Text>
+        <Text style={styles.caption}>
+          Bán được giá này bạn nhận{" "}
+          <Text style={styles.bold}>
+            {formatVnd(calcPayout(product.currentPrice, rate))}
+          </Text>
+        </Text>
+      </View>
+      <View style={styles.summaryRow}>
+        <View style={styles.summaryCell}>
+          <Text style={styles.caption}>Giá sàn</Text>
+          <Text style={styles.bold}>{formatVnd(product.floorPrice)}</Text>
+        </View>
+        <View style={[styles.summaryCell, styles.summaryCellRight]}>
+          <Text style={styles.caption}>Còn giảm được tối đa</Text>
+          <Text style={styles.bold}>{formatVnd(room)}</Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+// Nút giảm nhanh: hiện luôn số tiền sau khi giảm; đang chọn mức này → tô đậm
+function QuickChip({ label, price, selected, disabled, onPress }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ selected, disabled }}
+      style={({ pressed }) => [
+        styles.chip,
+        selected && styles.chipSelected,
+        disabled && styles.chipDisabled,
+        pressed && styles.pressed,
+      ]}
+    >
+      <Text style={[styles.chipLabel, selected && styles.chipTextSelected]}>
+        {label}
+      </Text>
+      <Text style={[styles.caption, selected && styles.chipTextSelected]}>
+        {formatNumber(price)}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -321,6 +376,8 @@ function ReducePriceBody({ product, header }) {
     >
       <MiniHead product={product} />
 
+      <PriceSummary product={product} rate={rate} />
+
       <Controller
         control={control}
         name="newPrice"
@@ -335,30 +392,29 @@ function ReducePriceBody({ product, header }) {
                 ? `Thấp hơn giá sàn. Mức thấp nhất bạn được đặt là ${formatVnd(product.floorPrice)}.`
                 : errors.newPrice?.message
             }
-            helper={`Hiện tại ${formatVnd(product.currentPrice)}`}
+            helper={`Từ ${formatVnd(product.floorPrice)} đến dưới ${formatVnd(product.currentPrice)}`}
           />
         )}
       />
 
       <View style={styles.chips}>
-        <Button
-          title="−10%"
-          variant="secondary"
-          style={styles.flex}
-          onPress={() => setPrice(roundDown1000(product.currentPrice * 0.9))}
-        />
-        <Button
-          title="−20%"
-          variant="secondary"
-          style={styles.flex}
-          onPress={() => setPrice(roundDown1000(product.currentPrice * 0.8))}
-        />
-        <Button
-          title="Về giá sàn"
-          variant="secondary"
-          style={styles.flex}
-          onPress={() => setPrice(product.floorPrice)}
-        />
+        {[
+          { label: "−10%", price: roundDown1000(product.currentPrice * 0.9) },
+          { label: "−20%", price: roundDown1000(product.currentPrice * 0.8) },
+          { label: "Về giá sàn", price: product.floorPrice },
+        ].map((c) => (
+          <QuickChip
+            key={c.label}
+            label={c.label}
+            price={c.price}
+            selected={newPrice === c.price}
+            // Mức giảm rơi xuống dưới giá sàn (vd đã giảm gần sàn) → không bấm được
+            disabled={
+              c.price < product.floorPrice || c.price >= product.currentPrice
+            }
+            onPress={() => setPrice(c.price)}
+          />
+        ))}
       </View>
 
       <PriceBar
@@ -451,6 +507,39 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   chips: { flexDirection: "row", gap: spacing.sm },
+  chip: {
+    flex: 1,
+    alignItems: "center",
+    gap: 2,
+    paddingVertical: spacing.sm,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    borderRadius: radius.input,
+    backgroundColor: colors.surface,
+  },
+  chipSelected: { backgroundColor: colors.primary },
+  chipDisabled: { opacity: 0.4 },
+  chipLabel: { ...textStyles.body, fontFamily: fonts.semibold, color: colors.primary },
+  chipTextSelected: { color: colors.onPrimary },
+  pressed: { opacity: 0.8 },
+  summary: {
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.neutral,
+  },
+  summaryMain: { gap: 2 },
+  summaryPrice: { ...textStyles.title, color: colors.primary },
+  summaryRow: {
+    flexDirection: "row",
+    paddingTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.neutral,
+  },
+  summaryCell: { flex: 1, gap: 2 },
+  summaryCellRight: { alignItems: "flex-end" },
   barWrap: { gap: spacing.xs },
   bar: {
     height: 10,
