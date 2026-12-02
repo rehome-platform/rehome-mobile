@@ -8,7 +8,6 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
-import { ChipGroup } from "@/components/ui/ChipGroup";
 import { ErrorBox } from "@/components/ui/ErrorBox";
 import { Button } from "@/components/ui/Button";
 import { ClothingIcon } from "@/components/ui/ClothingIcon";
@@ -93,8 +92,12 @@ export function CategoryPicker({ value, onChange }) {
               )}
               <Text
                 style={[styles.tileText, selected && styles.tileTextSelected]}
+                numberOfLines={2}
               >
                 {g.label}
+              </Text>
+              <Text style={styles.tileCount}>
+                {byGroup[g.key]?.length ?? 0} loại
               </Text>
             </Pressable>
           );
@@ -104,17 +107,54 @@ export function CategoryPicker({ value, onChange }) {
       {group ? (
         <View style={styles.section}>
           <Text style={styles.sub}>Chọn loại cụ thể</Text>
-          <ChipGroup
-            options={byGroup[group] ?? []}
-            value={value}
-            onChange={pick}
-          />
-          <Text style={styles.hint}>
-            Không thấy loại của bạn? Chọn loại gần nhất và ghi rõ trong tên món
-            (vd "Áo croptop" → chọn Áo kiểu).
-          </Text>
+          {/* Lưới 2 cột ô bằng nhau (thay chip dài ngắn lộn xộn); đang chọn → nền xanh nhạt + dấu tick */}
+          <View style={styles.options}>
+            {(byGroup[group] ?? []).map((c) => {
+              const on = c.value === value;
+              return (
+                <Pressable
+                  key={c.value}
+                  onPress={() => pick(c.value)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  style={({ pressed }) => [
+                    styles.option,
+                    on && styles.optionOn,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text
+                    style={[styles.optionText, on && styles.optionTextOn]}
+                    numberOfLines={1}
+                  >
+                    {c.label}
+                  </Text>
+                  {on ? (
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={18}
+                      color={colors.primary}
+                    />
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </View>
+          <View style={styles.hintBox}>
+            <Ionicons
+              name="bulb-outline"
+              size={16}
+              color={colors.textSecondary}
+            />
+            <Text style={styles.hint}>
+              Không thấy loại của bạn? Chọn loại gần nhất và ghi rõ trong tên
+              món, vd "Áo croptop" → chọn Áo kiểu.
+            </Text>
+          </View>
         </View>
-      ) : null}
+      ) : (
+        <Text style={styles.hint}>Chọn nhóm để xem các loại cụ thể.</Text>
+      )}
     </View>
   );
 }
@@ -127,10 +167,11 @@ const styles = StyleSheet.create({
   tile: {
     flexGrow: 1,
     flexBasis: "30%", // 3 ô một hàng, dàn đều hết bề ngang
-    height: 96, // không dùng aspectRatio: Android canh giữa sai trong ô theo %
+    height: 108, // không dùng aspectRatio: Android canh giữa sai trong ô theo %
     alignItems: "center",
     justifyContent: "center",
-    gap: spacing.xs,
+    gap: 2,
+    paddingHorizontal: spacing.xs,
     borderWidth: 1,
     borderColor: colors.neutral,
     borderRadius: radius.card,
@@ -142,9 +183,48 @@ const styles = StyleSheet.create({
     backgroundColor: colors.highlight,
   },
   pressed: { opacity: 0.8 },
-  tileText: { ...textStyles.body, color: colors.textSecondary },
+  // Nhãn nhóm dài ("Quần & Chân váy") → chữ nhỏ hơn, tối đa 2 dòng, canh giữa
+  tileText: {
+    ...textStyles.label,
+    fontSize: 14,
+    lineHeight: 18,
+    textAlign: "center",
+    color: colors.text,
+  },
   tileTextSelected: { fontFamily: fonts.semibold, color: colors.primary },
+  tileCount: { ...textStyles.caption, fontSize: 11, color: colors.textSecondary },
   section: { gap: spacing.sm },
   sub: { ...textStyles.label, color: colors.textSecondary },
-  hint: { ...textStyles.caption, color: colors.textSecondary },
+  options: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  option: {
+    flexBasis: "48%",
+    flexGrow: 1,
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.neutral,
+    borderRadius: radius.input,
+    backgroundColor: colors.surface,
+  },
+  optionOn: {
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    backgroundColor: colors.highlight,
+  },
+  optionText: { flex: 1, ...textStyles.body, color: colors.text },
+  optionTextOn: { fontFamily: fonts.semibold, color: colors.primary },
+  hintBox: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.xs,
+    marginTop: spacing.xs,
+    padding: spacing.md,
+    borderRadius: radius.input,
+    backgroundColor: colors.background,
+  },
+  hint: { flex: 1, ...textStyles.caption, color: colors.textSecondary },
 });
