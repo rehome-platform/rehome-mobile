@@ -21,7 +21,7 @@ import { ErrorBox } from "@/components/ui/ErrorBox";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { StatusTimeline } from "@/components/ui/StatusTimeline";
 import { useAuthStore } from "@/stores/authStore";
-import { FORM_STATUS } from "@/constants/consignment";
+import { FORM_STATUS, isReturnedAtCounter } from "@/constants/consignment";
 import { formatVnd } from "@/utils/money";
 import { daysLeft } from "@/utils/consignment";
 import { consignmentApi } from "@/features/consignment/api/consignmentApi";
@@ -194,6 +194,15 @@ function Footer({ form }) {
       </View>
     );
   }
+  // Trả lại tại quầy: món đã được xem tận tay và không đạt → mở form TRỐNG, không điền lại món vừa bị trả
+  if (isReturnedAtCounter(form)) {
+    return (
+      <Button
+        title="Ký gửi món khác"
+        onPress={() => router.push("/consign-forms/new")}
+      />
+    );
+  }
   // Bị từ chối / hết hạn → tạo form mới, điền sẵn thông tin cũ (làm ở 3d)
   return (
     <Button
@@ -298,8 +307,20 @@ export default function FormDetailScreen() {
           </NoteBox>
         ) : null}
 
+        {isReturnedAtCounter(form) ? (
+          <NoteBox>
+            {`Nhân viên đã kiểm tra món tại ${form.warehouse?.name ?? "điểm ký gửi"}${
+              form.rejectedAt
+                ? ` lúc ${dayjs(form.rejectedAt).format("HH:mm DD/MM/YYYY")}`
+                : ""
+            } và trả lại cho bạn ngay tại quầy. Món không được nhận ký gửi.`}
+          </NoteBox>
+        ) : null}
+
         {form.status === FORM_STATUS.REJECTED ? (
-          <Section title="LÝ DO TỪ CHỐI">
+          <Section
+            title={isReturnedAtCounter(form) ? "LÝ DO TRẢ LẠI" : "LÝ DO TỪ CHỐI"}
+          >
             <View style={styles.reject}>
               <Text style={styles.rejectText}>
                 {form.rejectReason || "ReHome không ghi lý do."}

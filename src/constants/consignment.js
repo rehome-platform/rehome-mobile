@@ -17,6 +17,12 @@ export const FORM_STATUS = {
   CANCELLED: "CANCELLED",
 };
 
+// Form REJECTED bị loại ở bước nào (BE B49 · rejectStage): REVIEW = từ chối khi duyệt online,
+// COUNTER = nhân viên trả đồ tại quầy (khách đã mang món tới). BE chưa trả field → coi như REVIEW
+export const REJECT_STAGE = { REVIEW: "REVIEW", COUNTER: "COUNTER" };
+export const isReturnedAtCounter = (form) =>
+  form?.status === "REJECTED" && form?.rejectStage === REJECT_STAGE.COUNTER;
+
 export const FORM_STATUS_LABEL = {
   PENDING: "Chờ duyệt",
   APPROVED: "Đã duyệt",

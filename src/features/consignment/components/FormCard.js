@@ -3,7 +3,7 @@ import { RemoteImage } from "@/components/ui/RemoteImage";
 import { Ionicons } from "@expo/vector-icons";
 import dayjs from "dayjs";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
-import { FORM_STATUS } from "@/constants/consignment";
+import { FORM_STATUS, isReturnedAtCounter } from "@/constants/consignment";
 import { formatVnd } from "@/utils/money";
 import { daysLeft } from "@/utils/consignment";
 import { StatusBadge } from "./StatusBadge";
@@ -48,7 +48,8 @@ function Footer({ form }) {
   if (form.status === FORM_STATUS.REJECTED && form.rejectReason) {
     return (
       <Text style={styles.sub} numberOfLines={2}>
-        Lý do: {form.rejectReason}
+        {isReturnedAtCounter(form) ? "Lý do trả lại" : "Lý do"}:{" "}
+        {form.rejectReason}
       </Text>
     );
   }
