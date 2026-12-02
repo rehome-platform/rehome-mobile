@@ -92,6 +92,14 @@ function ProductHead({ product }) {
           SKU {product.id}
           {product.warehouseName ? ` · ${product.warehouseName}` : ""}
         </Text>
+        {/* Gói thành viên đang ưu tiên hiển thị món này (giống nhãn ở danh sách) — chỉ khi đang trên sàn */}
+        {product.featured &&
+        getProductView(product) === PRODUCT_VIEW.SELLING ? (
+          <View style={styles.featured}>
+            <Ionicons name="star" size={12} color={tones.warning.fg} />
+            <Text style={styles.featuredText}>Nổi bật trên sàn</Text>
+          </View>
+        ) : null}
       </View>
       {viewer}
     </View>
@@ -110,7 +118,11 @@ function WithdrawWindow({ product }) {
       </Text>
       <Text style={styles.body}>
         {w.isFree
-          ? `${w.windowDays} ngày đầu mỗi kỳ bạn rút hàng về không mất phí (đến ${w.endsAt.format("DD/MM")}).`
+          ? `${w.windowDays} ngày đầu mỗi kỳ bạn rút hàng về không mất phí (đến ${w.endsAt.format("DD/MM")}).${
+              product.withdrawalFee
+                ? ` Sau đó rút mất phí ${formatVnd(product.withdrawalFee)}.`
+                : ""
+            }`
           : `Đã qua ${w.windowDays} ngày rút miễn phí đầu kỳ ${product.currentTerm}.`}
       </Text>
     </View>
@@ -674,6 +686,22 @@ export default function ProductDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  featured: {
+    flexDirection: "row",
+    alignSelf: "flex-start",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 2,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+    backgroundColor: tones.warning.bg,
+  },
+  featuredText: {
+    ...textStyles.caption,
+    fontFamily: fonts.semibold,
+    color: tones.warning.fg,
+  },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   content: { padding: spacing.lg, gap: spacing.lg },
   flex: { flex: 1 },
