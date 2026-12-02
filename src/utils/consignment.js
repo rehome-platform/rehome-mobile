@@ -141,8 +141,9 @@ export const PRODUCT_VIEW_ORDER = [
   PRODUCT_VIEW.REPRICING,
   PRODUCT_VIEW.PICKUP,
   PRODUCT_VIEW.WITHDRAWING,
-  PRODUCT_VIEW.SELLING,
+  // Tab Đang bán: món vừa có người mua (tiền sắp về) lên TRƯỚC món còn chờ người mua
   PRODUCT_VIEW.HAS_ORDER,
+  PRODUCT_VIEW.SELLING,
   PRODUCT_VIEW.ENDED,
 ];
 
