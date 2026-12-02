@@ -3,7 +3,7 @@ import { Alert, BackHandler, StyleSheet, Text, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { colors, spacing, textStyles } from "@/theme";
+import { colors, fonts, spacing, textStyles } from "@/theme";
 import { Screen } from "@/components/ui/Screen";
 import { AppHeader } from "@/components/ui/AppHeader";
 import { Button } from "@/components/ui/Button";
@@ -41,7 +41,8 @@ const leave = () =>
 // "Thêm món" (có ?key=… → sửa món): Danh mục → Thương hiệu → Ảnh theo khung → Thông tin.
 // Xong → lưu nháp lên server + vào "lần gửi" (consignBatchStore) rồi quay lại danh sách món
 export default function ItemEditorScreen() {
-  const { key } = useLocalSearchParams();
+  // rejectReason: mở từ "Ký gửi lại từ thông tin này" → nhắc lý do bị từ chối ở mọi bước
+  const { key, rejectReason } = useLocalSearchParams();
   const editing = useConsignBatchStore((s) =>
     key ? s.items.find((i) => i.key === key) : undefined,
   );
@@ -211,6 +212,13 @@ export default function ItemEditorScreen() {
       footer={footer}
       contentStyle={styles.content}
     >
+      {rejectReason ? (
+        <NoteBox>
+          <Text style={styles.rejectTitle}>Lần trước bị từ chối vì</Text>
+          <Text style={styles.rejectText}>{rejectReason}</Text>
+        </NoteBox>
+      ) : null}
+
       {step === 0 ? (
         <CategoryPicker value={cat?.categoryId} onChange={setCat} />
       ) : null}
@@ -346,6 +354,12 @@ export default function ItemEditorScreen() {
 
 const styles = StyleSheet.create({
   content: { gap: spacing.lg },
+  rejectTitle: {
+    ...textStyles.caption,
+    fontFamily: fonts.semibold,
+    color: colors.error,
+  },
+  rejectText: { ...textStyles.body, color: colors.text },
   summary: { ...textStyles.label, color: colors.textSecondary },
   field: { gap: spacing.sm },
   label: { ...textStyles.label, fontSize: 14, color: colors.text },
