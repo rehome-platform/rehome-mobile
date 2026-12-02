@@ -23,7 +23,7 @@ import { ErrorBox } from "@/components/ui/ErrorBox";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useAuthStore } from "@/stores/authStore";
 import { showToast } from "@/utils/toast";
-import { formatVnd } from "@/utils/money";
+import { formatNumber, formatVnd } from "@/utils/money";
 import {
   calcPayout,
   currentRate,
@@ -130,7 +130,7 @@ function PriceHistory({ changes }) {
           <Text style={c.oldPrice == null ? styles.caption : styles.bold}>
             {c.oldPrice == null
               ? `Chốt giá ký gửi ${formatVnd(c.newPrice)}`
-              : `${formatVnd(c.oldPrice).replace(" đ", "")} → ${formatVnd(c.newPrice)}`}
+              : `${formatNumber(c.oldPrice)} → ${formatVnd(c.newPrice)}`}
           </Text>
         </View>
       ))}
@@ -157,15 +157,15 @@ function PriceBar({ floor, value, original, invalid }) {
       </View>
       <View style={styles.barLabels}>
         <Text style={styles.caption}>
-          Giá sàn {formatVnd(floor).replace(" đ", "")}
+          Giá sàn {formatNumber(floor)}
         </Text>
         {value != null ? (
           <Text style={[styles.caption, invalid && styles.errorText]}>
-            Giá mới {formatVnd(value).replace(" đ", "")}
+            Giá mới {formatNumber(value)}
           </Text>
         ) : null}
         <Text style={styles.caption}>
-          Giá gốc {formatVnd(original).replace(" đ", "")}
+          Giá gốc {formatNumber(original)}
         </Text>
       </View>
     </View>
