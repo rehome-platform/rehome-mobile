@@ -264,16 +264,16 @@ function OrderBody({ product }) {
         totalLabel={paid ? "Đã cộng vào ví" : "Sẽ cộng vào ví"}
       />
       <NoteBox>
-        {`Hoa hồng chốt theo kỳ đang chạy lúc đơn được đặt` +
-          // BE trả orderedAt (thời điểm đặt), không có orderedDay → hiện ngày đặt; thiếu thì chỉ ghi kỳ
+        {/* BE trả orderedAt (thời điểm đặt), không có orderedDay → hiện ngày đặt; thiếu thì chỉ ghi kỳ */}
+        {`Hoa hồng ${formatRate(rate)} được chốt lúc người mua đặt hàng` +
           (order?.orderedTerm
             ? ` (kỳ ${order.orderedTerm}${
                 order.orderedAt
-                  ? `, đặt ngày ${dayjs(order.orderedAt).format("DD/MM/YYYY")}`
+                  ? `, ngày ${dayjs(order.orderedAt).format("DD/MM/YYYY")}`
                   : ""
               })`
             : "") +
-          `. Đơn giao xong sang kỳ sau vẫn tính ${formatRate(rate)}.`}
+          `. Dù hàng giao tới khi đã sang kỳ sau, bạn vẫn chỉ bị trừ ${formatRate(rate)}.`}
       </NoteBox>
       {paid ? null : (
         <Text style={styles.caption}>
