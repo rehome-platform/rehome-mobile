@@ -1,5 +1,9 @@
 import { StatusChip } from "@/components/ui/StatusChip";
-import { FORM_STATUS, FORM_STATUS_LABEL } from "@/constants/consignment";
+import {
+  FORM_STATUS,
+  FORM_STATUS_LABEL,
+  isReturnedAtCounter,
+} from "@/constants/consignment";
 
 // Trạng thái yêu cầu ký gửi. Đã duyệt = CẦN BẠN mang đồ tới → warning; ReHome đang duyệt / kiểm định → info
 const TONE = {
@@ -21,6 +25,9 @@ export function StatusBadge({ form }) {
     return <StatusChip label="Chờ xác nhận biên nhận" tone="warning" />;
   if (form.receiptConfirmed)
     return <StatusChip label="Đã nhận hàng" tone="success" />;
+  // Trả đồ tại quầy: khách đã mang tới, nhân viên trả lại ngay → không phải "bị từ chối" lúc duyệt online
+  if (isReturnedAtCounter(form))
+    return <StatusChip label="Trả lại tại quầy" tone="neutral" />;
   return (
     <StatusChip
       label={FORM_STATUS_LABEL[form.status] ?? form.status}
