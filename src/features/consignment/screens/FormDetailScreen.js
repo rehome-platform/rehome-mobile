@@ -27,6 +27,7 @@ import { daysLeft } from "@/utils/consignment";
 import { consignmentApi } from "@/features/consignment/api/consignmentApi";
 import { consignKeys } from "@/features/consignment/api/queryKeys";
 import { StatusBadge } from "@/features/consignment/components/StatusBadge";
+import { listedProductOf } from "@/features/consignment/hooks/useMyConsignItems";
 import { usePhotoViewer } from "@/components/ui/PhotoViewer";
 
 const goBack = () =>
@@ -77,8 +78,7 @@ function buildTimeline(form) {
       form.receiptConfirmed
         ? {
             title: "Kiểm định & nhận hàng",
-            // Xác nhận biên nhận ≠ đã lên sàn: còn bước ReHome nhập kho (tạo sản phẩm, gắn mã SKU)
-            desc: "Hàng đã được nhận. Lên sàn sau khi ReHome nhập kho",
+            desc: "Bạn đã xác nhận biên nhận",
             state: "done",
           }
         : {
@@ -89,6 +89,14 @@ function buildTimeline(form) {
                 ? "Nhân viên đang kiểm định món của bạn"
                 : undefined,
             state: atWarehouse ? "active" : "todo",
+          },
+      // Xác nhận biên nhận ≠ đã lên sàn: còn bước ReHome nhập kho (tạo sản phẩm, gắn mã SKU)
+      form.listedProduct
+        ? { title: "Đã lên sàn", state: "done" }
+        : {
+            title: "Nhập kho & lên sàn",
+            desc: form.receiptConfirmed ? "Nhân viên đang nhập kho" : undefined,
+            state: form.receiptConfirmed ? "active" : "todo",
           },
     ];
   }
@@ -106,13 +114,24 @@ function Section({ title, children }) {
 
 // Khối "Việc cần làm" đầu màn khi đã duyệt
 function ApprovedTodo({ form }) {
+  if (form.listedProduct) {
+    return (
+      <View style={styles.todo}>
+        <Text style={styles.todoTitle}>Món đã lên sàn</Text>
+        <Text style={styles.todoText}>
+          ReHome đã nhập kho và đăng bán món này. Theo dõi giá, kỳ ký gửi ở
+          "Xem món đang bán".
+        </Text>
+      </View>
+    );
+  }
   if (form.receiptConfirmed) {
     return (
       <View style={styles.todo}>
-        <Text style={styles.todoTitle}>Đã xác nhận biên nhận</Text>
+        <Text style={styles.todoTitle}>Đã giao hàng · Chờ lên sàn</Text>
         <Text style={styles.todoText}>
-          Hàng đã được nhận. ReHome nhập kho xong thì món lên sàn — theo dõi ở
-          tab Đang bán của mục Ký gửi.
+          Bạn đã xác nhận biên nhận, ReHome đã nhận món. Nhân viên nhập kho xong
+          thì món lên sàn và bạn nhận thông báo.
         </Text>
       </View>
     );
@@ -177,6 +196,26 @@ function Footer({ form }) {
       />
     );
   }
+  // Đã xác nhận biên nhận: không còn cần Mã Member (chỉ dùng khi đến quầy)
+  if (isInProgress(form) && form.receiptConfirmed) {
+    return (
+      <View style={styles.footerCol}>
+        {form.listedProduct ? (
+          <Button
+            title="Xem món đang bán"
+            onPress={() => router.push(`/my-products/${form.listedProduct.id}`)}
+          />
+        ) : null}
+        {form.receiptId ? (
+          <Button
+            title="Xem biên nhận"
+            variant={form.listedProduct ? "secondary" : "primary"}
+            onPress={() => router.push(`/receipts/${form.receiptId}`)}
+          />
+        ) : null}
+      </View>
+    );
+  }
   if (isInProgress(form)) {
     return (
       <View style={styles.footerCol}>
@@ -229,6 +268,12 @@ export default function FormDetailScreen() {
     queryFn: () => consignmentApi.getForm(id),
     enabled: status === "authenticated",
   });
+  // Cùng khoá cache với tab Ký gửi → thường đã có sẵn, không gọi thêm
+  const products = useQuery({
+    queryKey: consignKeys.products(),
+    queryFn: () => consignmentApi.getMyProducts({ page: 0, size: 50 }),
+    enabled: status === "authenticated" && !!query.data?.receiptConfirmed,
+  });
   const { open: openPhoto, viewer } = usePhotoViewer();
 
   if (status !== "authenticated") return <Redirect href="/login" />;
@@ -270,7 +315,18 @@ export default function FormDetailScreen() {
     );
   }
 
-  const form = query.data;
+  // Đã xác nhận biên nhận: BE giữ form ở INSPECTING cả sau khi nhập kho, chi tiết form không có productId
+  // → tìm sản phẩm sinh ra từ form trong "sản phẩm của tôi" để biết Chờ lên sàn hay Đã lên sàn.
+  // Chưa tải được danh sách sản phẩm → không đoán (giữ "Đã nhận hàng")
+  const listedProduct =
+    query.data?.receiptConfirmed && products.data
+      ? listedProductOf(query.data, products.data.content ?? [])
+      : undefined;
+  const form = {
+    ...query.data,
+    listedProduct: listedProduct || null,
+    awaitingListing: listedProduct === null,
+  };
   const timeline = buildTimeline(form);
   const photos = form.photoUrls ?? [];
   const thumb = photos[0];

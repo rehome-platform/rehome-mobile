@@ -21,6 +21,9 @@ export function StatusBadge({ form }) {
   // Đã xác nhận biên nhận, ReHome chưa nhập kho (useMyConsignItems gắn cờ) → chưa có sản phẩm trên sàn
   if (form.awaitingListing)
     return <StatusChip label="Chờ lên sàn" tone="info" />;
+  // Màn chi tiết đã tìm được sản phẩm sinh ra từ yêu cầu này → đã nhập kho, đang trên sàn
+  if (form.listedProduct)
+    return <StatusChip label="Đã lên sàn" tone="success" />;
   if (form.receiptId && !form.receiptConfirmed)
     return <StatusChip label="Chờ xác nhận biên nhận" tone="warning" />;
   if (form.receiptConfirmed)
