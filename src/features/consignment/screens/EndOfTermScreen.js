@@ -213,6 +213,7 @@ function EndOfTermBody({ product, header, initialChoice }) {
                 : "Chọn một cách xử lý"
           }
           onPress={onConfirm}
+          disabled={!selected} // chưa chọn → nút mờ (trước vẫn xanh như bấm được)
           loading={decide.isPending}
         />
       }
