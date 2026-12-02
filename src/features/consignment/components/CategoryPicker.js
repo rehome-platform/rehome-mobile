@@ -22,7 +22,7 @@ export function CategoryPicker({ value, onChange }) {
   const list = categories.data ?? [];
   const current = list.find((c) => c.value === value);
   const [group, setGroup] = useState(
-    current ? groupOfCategory(current.label) : null,
+    current ? groupOfCategory(current.label, current.tryonSlot) : null,
   );
 
   // Gom theo nhóm; bỏ tên trùng (dữ liệu BE đang seed trùng) để không hiện 2 chip giống nhau
@@ -33,7 +33,7 @@ export function CategoryPicker({ value, onChange }) {
       const name = c.label.trim().toLowerCase();
       if (seen.has(name)) continue;
       seen.add(name);
-      const g = groupOfCategory(c.label);
+      const g = groupOfCategory(c.label, c.tryonSlot); // theo slot thử đồ của BE
       (map[g] ??= []).push(c);
     }
     return map;
@@ -109,6 +109,10 @@ export function CategoryPicker({ value, onChange }) {
             value={value}
             onChange={pick}
           />
+          <Text style={styles.hint}>
+            Không thấy loại của bạn? Chọn loại gần nhất và ghi rõ trong tên món
+            (vd "Áo croptop" → chọn Áo kiểu).
+          </Text>
         </View>
       ) : null}
     </View>
@@ -142,4 +146,5 @@ const styles = StyleSheet.create({
   tileTextSelected: { fontFamily: fonts.semibold, color: colors.primary },
   section: { gap: spacing.sm },
   sub: { ...textStyles.label, color: colors.textSecondary },
+  hint: { ...textStyles.caption, color: colors.textSecondary },
 });
