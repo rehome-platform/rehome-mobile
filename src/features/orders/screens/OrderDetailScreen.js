@@ -55,6 +55,7 @@ import { OrderMockPanel } from "../components/OrderMockPanel";
 import { ListGroup, ListItem } from "@/components/ui/ListItem";
 import { RETURN_STATUS_LABEL } from "@/constants/returns";
 import { canRequestReturn } from "@/features/returns/utils/returnRules";
+import { StarRating } from "../components/StarRating";
 import { useReturn } from "@/features/returns/hooks/useReturns";
 import { MessageWarehouseButton } from "@/features/chat/components/MessageWarehouseButton";
 
@@ -258,7 +259,8 @@ export default function OrderDetailScreen() {
         onPress={() => setConfirming(true)}
       />
     );
-  } else if (order.status === S.COMPLETED) {
+  } else if (order.status === S.COMPLETED && !(order.serviceRating != null && !canRate(order))) {
+    // Đã đánh giá → mục "Đánh giá của bạn" trong màn đã hiện đủ + có link xem chi tiết, không cần nút chân màn
     footer = (
       <Button
         title={canRate(order) ? "Đánh giá dịch vụ" : "Xem đánh giá của bạn"}
@@ -477,10 +479,10 @@ export default function OrderDetailScreen() {
             order.serviceRating != null ? "ĐÁNH GIÁ CỦA BẠN" : "CHƯA ĐÁNH GIÁ"
           }
         >
-          <Text style={styles.stars}>
-            {"★".repeat(order.serviceRating ?? 0)}
-            {"☆".repeat(5 - (order.serviceRating ?? 0))}
-          </Text>
+          {/* Sao màu cam như màn đánh giá (trước là ký tự ★ màu chữ đen) */}
+          <View style={styles.starsWrap}>
+            <StarRating value={order.serviceRating ?? 0} size={26} />
+          </View>
           <Text style={styles.muted}>
             {order.serviceRating != null
               ? `${order.serviceRating}/5 · dịch vụ của ReHome`
@@ -491,12 +493,15 @@ export default function OrderDetailScreen() {
               “{order.ratingComment}”
             </Text>
           ) : null}
-          {order.ratingImageUrls?.length ? (
+          {order.serviceRating != null ? (
             <Text
-              style={styles.muted}
+              style={styles.link}
+              accessibilityRole="link"
               onPress={() => router.push(`/orders/${order.id}/rating`)}
             >
-              Kèm {order.ratingImageUrls.length} ảnh · Xem
+              {order.ratingImageUrls?.length
+                ? `Xem chi tiết · kèm ${order.ratingImageUrls.length} ảnh ›`
+                : "Xem chi tiết đánh giá ›"}
             </Text>
           ) : null}
         </Section>
@@ -737,6 +742,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.primary,
   },
-  stars: { fontSize: 28, color: colors.text, letterSpacing: 4 },
+  starsWrap: { alignSelf: "flex-start" },
+  link: { ...textStyles.body, fontFamily: fonts.semibold, color: colors.primary },
   footerRow: { flexDirection: "row", gap: spacing.md },
 });
