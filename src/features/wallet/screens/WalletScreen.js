@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 import { Redirect, router } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
 import { Screen } from "@/components/ui/Screen";
@@ -44,32 +45,35 @@ function Balance({ w }) {
   const canWithdraw =
     w.availableBalance > 0 &&
     (minPayout == null || w.availableBalance >= minPayout);
+  // Thẻ số dư nền xanh (giống thẻ ví ở các app ví / ngân hàng): tổng số dư to; Khả dụng | Đang khoá ngay trong thẻ
   return (
     <View style={styles.balance}>
-      <Text style={styles.label}>Số dư</Text>
-      <Text style={[styles.big, !w.balance && styles.faded]}>
-        {formatVnd(w.balance)}
-      </Text>
-      {w.balance > 0 ? (
-        <>
+      <View style={styles.card}>
+        <View style={styles.cardHead}>
+          <Ionicons name="wallet-outline" size={18} color={colors.onPrimary} />
+          <Text style={styles.cardLabel}>Số dư ví ReHome</Text>
+        </View>
+        <Text style={styles.big}>{formatVnd(w.balance)}</Text>
+        {w.balance > 0 ? (
           <View style={styles.split}>
             <View style={styles.cell}>
-              <Text style={styles.label}>Khả dụng</Text>
+              <Text style={styles.cardLabel}>Khả dụng</Text>
               <Text style={styles.cellValue}>
                 {formatVnd(w.availableBalance)}
               </Text>
             </View>
-            <View style={[styles.cell, styles.cellLocked]}>
-              <Text style={styles.label}>Đang khoá</Text>
+            <View style={styles.cellDivider} />
+            <View style={styles.cell}>
+              <Text style={styles.cardLabel}>Đang khoá</Text>
               <Text style={styles.cellValue}>{formatVnd(w.lockedBalance)}</Text>
             </View>
           </View>
-          {w.lockedBalance > 0 ? (
-            <Text style={styles.hint}>
-              Phần đang khoá là tiền của yêu cầu rút đang xử lý, chưa dùng được.
-            </Text>
-          ) : null}
-        </>
+        ) : null}
+      </View>
+      {w.lockedBalance > 0 ? (
+        <Text style={styles.hint}>
+          Đang khoá là tiền của yêu cầu rút đang xử lý, chưa dùng được.
+        </Text>
       ) : null}
       <View style={styles.actions}>
         <Button
@@ -196,6 +200,7 @@ export default function WalletScreen() {
   const listHeader = (
     <View style={styles.listHeader}>
       <Balance w={w} />
+      <Text style={styles.historyTitle}>LỊCH SỬ GIAO DỊCH</Text>
       <ChipGroup
         horizontal
         options={TX_FILTERS}
@@ -273,34 +278,45 @@ const styles = StyleSheet.create({
   listHeader: { gap: spacing.lg, marginBottom: spacing.sm },
   flex: { flex: 1 },
   balance: { gap: spacing.sm },
-  label: { ...textStyles.caption, color: colors.textSecondary },
+  card: {
+    gap: spacing.xs,
+    padding: spacing.lg,
+    borderRadius: radius.card,
+    backgroundColor: colors.primary,
+  },
+  cardHead: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  cardLabel: { ...textStyles.caption, color: colors.onPrimary, opacity: 0.85 },
   big: {
     ...textStyles.title,
     fontSize: 32,
     lineHeight: 40,
     fontFamily: fonts.bold,
-    color: colors.text,
+    color: colors.onPrimary,
   },
-  faded: { color: colors.textSecondary },
   split: {
     flexDirection: "row",
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: colors.neutral,
-    borderRadius: radius.input,
+    marginTop: spacing.sm,
+    paddingTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255,255,255,0.25)",
   },
-  cell: {
-    flex: 1,
-    gap: 2,
-    padding: spacing.md,
-    backgroundColor: colors.surface,
+  cell: { flex: 1, gap: 2 },
+  cellDivider: {
+    width: 1,
+    marginHorizontal: spacing.md,
+    backgroundColor: "rgba(255,255,255,0.25)",
   },
-  cellLocked: {
-    backgroundColor: colors.background,
-    borderLeftWidth: 1,
-    borderLeftColor: colors.neutral,
+  cellValue: {
+    ...textStyles.heading,
+    fontFamily: fonts.semibold,
+    color: colors.onPrimary,
   },
-  cellValue: { ...textStyles.heading, color: colors.text },
+  historyTitle: {
+    ...textStyles.label,
+    fontFamily: fonts.semibold,
+    color: colors.textSecondary,
+    letterSpacing: 0.5,
+  },
   hint: { ...textStyles.caption, color: colors.textSecondary },
   actions: { flexDirection: "row", gap: spacing.md, marginTop: spacing.sm },
   emptyHead: { alignItems: "center", gap: spacing.xs, paddingTop: spacing.lg },
