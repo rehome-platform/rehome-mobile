@@ -8,13 +8,19 @@ import {
   View,
 } from "react-native";
 import { Redirect, router } from "expo-router";
-import { colors, fonts, spacing, textStyles } from "@/theme";
+import { Ionicons } from "@expo/vector-icons";
+import { colors, fonts, radius, spacing, textStyles, tones } from "@/theme";
 import { Screen } from "@/components/ui/Screen";
 import { AppHeader } from "@/components/ui/AppHeader";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorBox } from "@/components/ui/ErrorBox";
-import { TX_STATUS, TX_STATUS_LABEL } from "@/constants/wallet";
+import { StatusChip } from "@/components/ui/StatusChip";
+import {
+  TX_STATUS,
+  TX_STATUS_LABEL,
+  TX_STATUS_TONE,
+} from "@/constants/wallet";
 import { useAuthStore } from "@/stores/authStore";
 import { formatVnd } from "@/utils/money";
 import { toDate } from "@/features/orders/utils/time";
@@ -23,11 +29,59 @@ import { usePayouts } from "../hooks/useWallet";
 const goBack = () =>
   router.canGoBack() ? router.back() : router.replace("/wallet");
 
+// Biểu tượng + màu theo trạng thái yêu cầu rút
+const LOOK = {
+  [TX_STATUS.PENDING]: { icon: "time-outline", tone: tones.warning },
+  [TX_STATUS.PROCESSING]: { icon: "sync-outline", tone: tones.info },
+  [TX_STATUS.SUCCESS]: { icon: "checkmark-circle-outline", tone: tones.success },
+  [TX_STATUS.FAILED]: { icon: "close-circle-outline", tone: tones.danger },
+};
+
+// Một yêu cầu rút: thẻ có biểu tượng trạng thái · số tiền · mã + giờ · nhãn trạng thái màu.
+// Còn đang chờ / xử lý → viền đậm cho dễ thấy (tiền đang bị khoá)
+function PayoutCard({ item }) {
+  const look = LOOK[item.status] ?? LOOK[TX_STATUS.PENDING];
+  const open =
+    item.status === TX_STATUS.PENDING || item.status === TX_STATUS.PROCESSING;
+  return (
+    <Pressable
+      onPress={() => router.push(`/wallet/payouts/${item.id}`)}
+      style={({ pressed }) => [
+        styles.card,
+        open && styles.cardOpen,
+        pressed && styles.pressed,
+      ]}
+    >
+      <View style={[styles.icon, { backgroundColor: look.tone.bg }]}>
+        <Ionicons name={look.icon} size={20} color={look.tone.fg} />
+      </View>
+      <View style={styles.flex}>
+        <Text style={styles.amount}>{formatVnd(item.amount)}</Text>
+        <Text style={styles.muted}>
+          {[item.code, toDate(item.createdAt).format("HH:mm DD/MM/YYYY")]
+            .filter(Boolean)
+            .join(" · ")}
+        </Text>
+      </View>
+      <StatusChip
+        label={TX_STATUS_LABEL[item.status] ?? item.status}
+        tone={TX_STATUS_TONE[item.status] ?? "neutral"}
+      />
+      <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
+    </Pressable>
+  );
+}
+
 // Danh sách yêu cầu rút tiền (API 78)
 export default function PayoutListScreen() {
   const isAuthed = useAuthStore((s) => s.status === "authenticated");
   const query = usePayouts();
   if (!isAuthed) return <Redirect href="/login" />;
+
+  const list = query.data ?? [];
+  const openCount = list.filter(
+    (p) => p.status === TX_STATUS.PENDING || p.status === TX_STATUS.PROCESSING,
+  ).length;
 
   return (
     <Screen
@@ -35,31 +89,18 @@ export default function PayoutListScreen() {
       padded={false}
     >
       <FlatList
-        data={query.data ?? []}
+        data={list}
         keyExtractor={(p) => p.id}
-        renderItem={({ item }) => (
-          <Pressable
-            onPress={() => router.push(`/wallet/payouts/${item.id}`)}
-            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-          >
-            <View style={styles.flex}>
-              <Text style={styles.amount}>{formatVnd(item.amount)}</Text>
-              <Text style={styles.muted}>
-                {[item.code, toDate(item.createdAt).format("DD/MM/YYYY HH:mm")]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </Text>
-            </View>
-            <Text
-              style={[
-                styles.status,
-                item.status !== TX_STATUS.SUCCESS && styles.statusStrong,
-              ]}
-            >
-              {TX_STATUS_LABEL[item.status] ?? item.status}
+        renderItem={({ item }) => <PayoutCard item={item} />}
+        ItemSeparatorComponent={() => <View style={styles.gap} />}
+        ListHeaderComponent={
+          openCount ? (
+            <Text style={styles.hint}>
+              {openCount} yêu cầu đang xử lý. Tiền của yêu cầu này đang được
+              khoá trong ví tới khi ReHome chuyển xong.
             </Text>
-          </Pressable>
-        )}
+          ) : null
+        }
         ListEmptyComponent={
           query.isPending ? (
             <ActivityIndicator style={styles.loading} color={colors.primary} />
@@ -75,6 +116,7 @@ export default function PayoutListScreen() {
             <EmptyState
               icon="cash-outline"
               title="Chưa có yêu cầu rút tiền nào"
+              description="Khi ví có tiền khả dụng, bấm Rút tiền ở màn Ví để chuyển về tài khoản của bạn."
             />
           )
         }
@@ -97,23 +139,37 @@ export default function PayoutListScreen() {
 
 const styles = StyleSheet.create({
   loading: { marginTop: spacing.xxl },
-  list: { flexGrow: 1, paddingHorizontal: spacing.lg },
+  list: { flexGrow: 1, padding: spacing.lg },
+  gap: { height: spacing.sm },
   flex: { flex: 1, gap: 2 },
-  row: {
+  card: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.neutral,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.neutral,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
   },
+  cardOpen: { borderWidth: 1.5, borderColor: tones.warning.fg },
   pressed: { opacity: 0.7 },
+  icon: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+  },
   amount: {
     ...textStyles.body,
     fontFamily: fonts.semibold,
     color: colors.text,
   },
   muted: { ...textStyles.caption, color: colors.textSecondary },
-  status: { ...textStyles.caption, color: colors.textSecondary },
-  statusStrong: { fontFamily: fonts.semibold, color: colors.text },
+  hint: {
+    ...textStyles.caption,
+    color: colors.textSecondary,
+    marginBottom: spacing.md,
+  },
 });

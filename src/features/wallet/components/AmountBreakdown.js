@@ -10,7 +10,7 @@ export function commissionLabel(row) {
   return row.termNo ? `Hoa hồng kỳ ${row.termNo} · ${pct}` : `Hoa hồng ${pct}`;
 }
 
-// Giá bán − Hoa hồng − Thuế = Vào ví. Dùng ĐÚNG số BE trả (không tự tính lại) — VI-02, VI-03
+// Giá bán − Hoa hồng = Vào ví. Dùng ĐÚNG số BE trả (không tự tính lại) — VI-02, VI-03
 export function AmountBreakdown({ row, totalLabel = "Vào ví" }) {
   return (
     <View style={styles.wrap}>
@@ -19,9 +19,8 @@ export function AmountBreakdown({ row, totalLabel = "Vào ví" }) {
         label={commissionLabel(row)}
         value={`− ${formatVnd(row.commission)}`}
       />
-      {row.tax ? (
-        <Line label="Thuế khấu trừ" value={`− ${formatVnd(row.tax)}`} />
-      ) : null}
+      {/* BE có trả "tax" nhưng KHÔNG trừ vào tiền người bán (netAmount = giá bán − hoa hồng) →
+          không hiện dòng "Thuế khấu trừ", tránh cộng trừ không khớp số "Vào ví" */}
       <View style={styles.totalRow}>
         <Text style={styles.totalLabel}>{totalLabel}</Text>
         <Text style={styles.total}>{formatVnd(row.netAmount)}</Text>

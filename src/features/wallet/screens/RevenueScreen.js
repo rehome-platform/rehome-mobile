@@ -87,7 +87,8 @@ export default function RevenueScreen() {
       <View style={[styles.sumBox, styles.sumBoxStrong]}>
         <Text style={styles.muted}>Bạn nhận</Text>
         <Text style={styles.sumValue}>{formatVnd(totalNet)}</Text>
-        <Text style={styles.caption}>sau hoa hồng, thuế</Text>
+        {/* BE cộng ví = giá bán − hoa hồng (không trừ thuế) → không ghi "thuế" */}
+        <Text style={styles.caption}>sau khi trừ hoa hồng</Text>
       </View>
     </View>
   );
@@ -125,9 +126,27 @@ export default function RevenueScreen() {
               />
             </ErrorBox>
           ) : (
-            <Text style={styles.empty}>
-              Tháng này chưa có đơn bán nào hoàn thành.
-            </Text>
+            <View style={styles.emptyBox}>
+              <View style={styles.emptyIcon}>
+                <Ionicons
+                  name="bar-chart-outline"
+                  size={28}
+                  color={colors.primary}
+                />
+              </View>
+              <Text style={styles.emptyTitle}>
+                Tháng {month.format("M")} chưa có đơn bán hoàn thành
+              </Text>
+              <Text style={styles.empty}>
+                Đơn bán được tính vào doanh thu khi người mua nhận hàng và hết
+                hạn trả hàng. Bấm ‹ để xem các tháng trước.
+              </Text>
+              <Button
+                title="Xem món đang bán"
+                variant="secondary"
+                onPress={() => router.push("/consign")}
+              />
+            </View>
           )
         }
         ListFooterComponent={
@@ -221,10 +240,28 @@ const styles = StyleSheet.create({
   },
   cardBody: { padding: spacing.md },
   note: { marginTop: spacing.lg },
+  emptyBox: {
+    alignItems: "center",
+    gap: spacing.sm,
+    marginTop: spacing.xl,
+    paddingHorizontal: spacing.md,
+  },
+  emptyIcon: {
+    width: 56,
+    height: 56,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 28,
+    backgroundColor: colors.highlight,
+  },
+  emptyTitle: {
+    ...textStyles.heading,
+    color: colors.text,
+    textAlign: "center",
+  },
   empty: {
     ...textStyles.body,
     color: colors.textSecondary,
     textAlign: "center",
-    marginTop: spacing.xl,
   },
 });

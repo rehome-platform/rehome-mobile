@@ -15,8 +15,25 @@ export const WALLET_TX_LABEL = {
   WITHDRAWAL: "Rút tiền",
   WITHDRAWAL_FEE: "Phí rút lại hàng",
   DEGRADED_COMPENSATION: "Đền bù hàng xuống cấp",
+  // BE có thêm (enum WalletTransactionType) — trước rơi vào "Giao dịch khác"
+  MEMBERSHIP_PURCHASE: "Mua gói thành viên",
+  RETURN_SHIP_BACK_FEE: "Phí gửi lại hàng trả",
+  VOUCHER_DISCOUNT: "Giảm giá voucher",
 };
 export const txLabel = (type) => WALLET_TX_LABEL[type] ?? "Giao dịch khác";
+
+// Biểu tượng từng loại giao dịch (Ionicons) — dòng lịch sử ví
+export const WALLET_TX_ICON = {
+  ORDER_PAYMENT: "bag-handle-outline",
+  ORDER_PAYOUT: "pricetag-outline",
+  REFUND: "arrow-undo-outline",
+  WITHDRAWAL: "card-outline",
+  WITHDRAWAL_FEE: "cube-outline",
+  DEGRADED_COMPENSATION: "shield-checkmark-outline",
+  MEMBERSHIP_PURCHASE: "ribbon-outline",
+  RETURN_SHIP_BACK_FEE: "car-outline",
+  VOUCHER_DISCOUNT: "ticket-outline",
+};
 
 export const TX_STATUS = {
   PENDING: "PENDING",
