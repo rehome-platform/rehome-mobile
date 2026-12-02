@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { RemoteImage } from "@/components/ui/RemoteImage";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { colors, fonts, radius, spacing, textStyles, tones } from "@/theme";
@@ -105,13 +106,51 @@ export default function EndOfTermScreen() {
     // Vừa chọn nhận lại (hoặc đã chọn từ trước) → hướng dẫn lấy hàng
     return (
       <Screen onRefresh={refreshActive}
+        scroll
         header={header}
         contentStyle={styles.content}
         footer={
           <Button title="Về sản phẩm" variant="secondary" onPress={goBack} />
         }
       >
+        {/* Báo đã ghi nhận (dấu tick) → món nào → cách lấy (PickupInfo) → 3 bước ở quầy */}
+        <View style={styles.doneHead}>
+          <View style={styles.doneIcon}>
+            <Ionicons name="checkmark" size={28} color={colors.onPrimary} />
+          </View>
+          <Text style={styles.doneTitle}>Đã ghi nhận: bạn nhận lại hàng</Text>
+          <Text style={styles.doneSub}>
+            ReHome đã gỡ món khỏi sàn và giữ riêng cho bạn.
+          </Text>
+        </View>
+        <View style={styles.product}>
+          {product.photoUrl ? (
+            <RemoteImage
+              source={{ uri: product.photoUrl }}
+              style={styles.thumb}
+            />
+          ) : (
+            <View style={styles.thumb} />
+          )}
+          <View style={styles.flex}>
+            <Text style={styles.bold}>{product.name}</Text>
+            <Text style={styles.caption}>SKU {product.id}</Text>
+          </View>
+        </View>
         <PickupInfo product={product} />
+        <View style={styles.steps}>
+          <Text style={styles.sectionTitle}>Ở QUẦY</Text>
+          {[
+            "Đến điểm ký gửi trong giờ mở cửa",
+            "Đưa mã Member (QR) hoặc đọc số điện thoại cho nhân viên",
+            "Kiểm tra món rồi nhận hàng, xong món chuyển sang tab Kết thúc",
+          ].map((t, i) => (
+            <View key={t} style={styles.step}>
+              <Text style={styles.stepNum}>{i + 1}</Text>
+              <Text style={[styles.body, styles.flex]}>{t}</Text>
+            </View>
+          ))}
+        </View>
       </Screen>
     );
   }
@@ -312,6 +351,35 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   product: { flexDirection: "row", gap: spacing.md },
+  doneHead: { alignItems: "center", gap: spacing.xs, paddingVertical: spacing.sm },
+  doneIcon: {
+    width: 56,
+    height: 56,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 28,
+    backgroundColor: colors.primary,
+  },
+  doneTitle: { ...textStyles.heading, color: colors.text, textAlign: "center" },
+  doneSub: {
+    ...textStyles.body,
+    color: colors.textSecondary,
+    textAlign: "center",
+  },
+  steps: { gap: spacing.sm },
+  step: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
+  stepNum: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    overflow: "hidden",
+    textAlign: "center",
+    ...textStyles.caption,
+    lineHeight: 22,
+    fontFamily: fonts.semibold,
+    color: colors.onPrimary,
+    backgroundColor: colors.primary,
+  },
   thumb: {
     width: 56,
     height: 56,
