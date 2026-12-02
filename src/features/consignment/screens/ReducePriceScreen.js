@@ -114,30 +114,22 @@ function MiniHead({ product }) {
   );
 }
 
-// Khung giá đầu màn: giá đang bán (to) + giá sàn + còn giảm được bao nhiêu + đang nhận về bao nhiêu
+// Thẻ đầu màn: món (ảnh, tên, SKU · kỳ) + giá đang bán (to) + số tiền đang nhận về.
+// Giá sàn KHÔNG nhắc ở đây — đã có ở dòng gợi ý dưới ô nhập và nút "Về giá sàn"
 function PriceSummary({ product, rate }) {
-  const room = Math.max(0, product.currentPrice - product.floorPrice);
   return (
     <View style={styles.summary}>
+      <MiniHead product={product} />
       <View style={styles.summaryMain}>
         <Text style={styles.caption}>Giá đang bán</Text>
         <Text style={styles.summaryPrice}>{formatVnd(product.currentPrice)}</Text>
         <Text style={styles.caption}>
-          Bán được giá này bạn nhận{" "}
+          Bạn đang nhận{" "}
           <Text style={styles.bold}>
             {formatVnd(calcPayout(product.currentPrice, rate))}
-          </Text>
+          </Text>{" "}
+          nếu bán được
         </Text>
-      </View>
-      <View style={styles.summaryRow}>
-        <View style={styles.summaryCell}>
-          <Text style={styles.caption}>Giá sàn</Text>
-          <Text style={styles.bold}>{formatVnd(product.floorPrice)}</Text>
-        </View>
-        <View style={[styles.summaryCell, styles.summaryCellRight]}>
-          <Text style={styles.caption}>Còn giảm được tối đa</Text>
-          <Text style={styles.bold}>{formatVnd(room)}</Text>
-        </View>
       </View>
     </View>
   );
@@ -189,40 +181,6 @@ function PriceHistory({ changes }) {
           </Text>
         </View>
       ))}
-    </View>
-  );
-}
-
-// Thanh vị trí: 0 ──── giá sàn ──── giá mới ──── giá gốc
-function PriceBar({ floor, value, original, invalid }) {
-  const pct = (n) => `${Math.max(0, Math.min(100, (n / original) * 100))}%`;
-  return (
-    <View style={styles.barWrap}>
-      <View style={styles.bar}>
-        <View style={[styles.barFloor, { width: pct(floor) }]} />
-        {value != null ? (
-          <View
-            style={[
-              styles.marker,
-              { left: pct(value) },
-              invalid && styles.markerError,
-            ]}
-          />
-        ) : null}
-      </View>
-      <View style={styles.barLabels}>
-        <Text style={styles.caption}>
-          Giá sàn {formatNumber(floor)}
-        </Text>
-        {value != null ? (
-          <Text style={[styles.caption, invalid && styles.errorText]}>
-            Giá mới {formatNumber(value)}
-          </Text>
-        ) : null}
-        <Text style={styles.caption}>
-          Giá gốc {formatNumber(original)}
-        </Text>
-      </View>
     </View>
   );
 }
@@ -374,8 +332,6 @@ function ReducePriceBody({ product, header }) {
         />
       }
     >
-      <MiniHead product={product} />
-
       <PriceSummary product={product} rate={rate} />
 
       <Controller
@@ -392,7 +348,7 @@ function ReducePriceBody({ product, header }) {
                 ? `Thấp hơn giá sàn. Mức thấp nhất bạn được đặt là ${formatVnd(product.floorPrice)}.`
                 : errors.newPrice?.message
             }
-            helper={`Từ ${formatVnd(product.floorPrice)} đến dưới ${formatVnd(product.currentPrice)}`}
+            helper={`Thấp nhất ${formatVnd(product.floorPrice)} (giá sàn)`}
           />
         )}
       />
@@ -417,37 +373,7 @@ function ReducePriceBody({ product, header }) {
         ))}
       </View>
 
-      <PriceBar
-        floor={product.floorPrice}
-        value={newPrice}
-        original={product.agreedPrice}
-        invalid={belowFloor}
-      />
-
-      {belowFloor ? (
-        <View style={styles.errorBox}>
-          <View style={styles.errorHead}>
-            <Ionicons
-              name="alert-circle-outline"
-              size={20}
-              color={colors.error}
-            />
-            <Text style={styles.boxTitle}>Không áp dụng được giá này</Text>
-          </View>
-          <Text style={styles.body}>
-            Giá sàn của món hàng là{" "}
-            <Text style={styles.bold}>{formatVnd(product.floorPrice)}</Text>,
-            tính theo giá đã thống nhất lúc ký gửi. Mức này ghi trong biên nhận
-            và không đổi được trong suốt kỳ ký gửi.
-          </Text>
-          <Button
-            title="Đặt về giá sàn"
-            variant="secondary"
-            onPress={() => setPrice(product.floorPrice)}
-          />
-        </View>
-      ) : null}
-
+      {/* Dưới giá sàn: lỗi đỏ ngay dưới ô nhập + nút "Về giá sàn" ở trên là đủ, không thêm khung lỗi riêng */}
       {valid ? (
         <PayoutBreakdown
           boxed
@@ -470,14 +396,18 @@ function ReducePriceBody({ product, header }) {
         </PayoutBreakdown>
       ) : null}
 
-      <NoteBox>
-        <Text style={styles.noteText}>
-          Giá mới áp dụng ngay khi xác nhận. Bạn{" "}
-          <Text style={styles.bold}>chỉ được giảm, không được tăng lại</Text>,
-          và mỗi ngày đổi giá tối đa 1 lần. Muốn tăng giá phải thương lượng lại
-          biên nhận với ReHome.
-        </Text>
-      </NoteBox>
+      {/* Luật đổi giá: 2 dòng ngắn có biểu tượng thay cho đoạn văn dài */}
+      <View style={styles.rules}>
+        {[
+          ["trending-down-outline", "Chỉ được giảm, không tăng lại được"],
+          ["calendar-outline", "Mỗi ngày đổi giá tối đa 1 lần, áp dụng ngay"],
+        ].map(([icon, text]) => (
+          <View key={icon} style={styles.ruleRow}>
+            <Ionicons name={icon} size={16} color={colors.textSecondary} />
+            <Text style={styles.caption}>{text}</Text>
+          </View>
+        ))}
+      </View>
 
       <PriceHistory changes={product.priceChanges} />
     </Screen>
@@ -498,7 +428,6 @@ const styles = StyleSheet.create({
   bold: { ...textStyles.body, fontFamily: fonts.semibold, color: colors.text },
   body: { ...textStyles.body, color: colors.text },
   caption: { ...textStyles.caption, color: colors.textSecondary },
-  noteText: { ...textStyles.body, color: colors.textSecondary },
   boxTitle: { ...textStyles.heading, color: colors.text },
   sectionTitle: {
     ...textStyles.label,
@@ -507,6 +436,8 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   chips: { flexDirection: "row", gap: spacing.sm },
+  rules: { gap: spacing.xs },
+  ruleRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   chip: {
     flex: 1,
     alignItems: "center",
@@ -532,51 +463,6 @@ const styles = StyleSheet.create({
   },
   summaryMain: { gap: 2 },
   summaryPrice: { ...textStyles.title, color: colors.primary },
-  summaryRow: {
-    flexDirection: "row",
-    paddingTop: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.neutral,
-  },
-  summaryCell: { flex: 1, gap: 2 },
-  summaryCellRight: { alignItems: "flex-end" },
-  barWrap: { gap: spacing.xs },
-  bar: {
-    height: 10,
-    borderRadius: radius.pill,
-    backgroundColor: colors.neutral,
-  },
-  barFloor: {
-    height: "100%",
-    borderRadius: radius.pill,
-    backgroundColor: colors.textSecondary,
-    opacity: 0.35,
-  },
-  marker: {
-    position: "absolute",
-    top: -4,
-    width: 4,
-    height: 18,
-    marginLeft: -2,
-    borderRadius: 2,
-    backgroundColor: colors.primary,
-  },
-  markerError: { backgroundColor: colors.error },
-  barLabels: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: spacing.sm,
-  },
-  errorText: { color: colors.error, fontFamily: fonts.semibold },
-  errorBox: {
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderWidth: 2,
-    borderColor: colors.error,
-    borderRadius: radius.input,
-    backgroundColor: colors.surface,
-  },
-  errorHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   compare: {
     flexDirection: "row",
     justifyContent: "space-between",
