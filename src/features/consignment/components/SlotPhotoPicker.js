@@ -195,9 +195,10 @@ export function SlotPhotoPicker({
       </View>
 
       <Text style={styles.sub}>
+        {/* used = tổng ảnh cả các khung + ảnh khác, không riêng ảnh khác */}
         Ảnh khác{" "}
         <Text style={styles.count}>
-          ({used} / {max})
+          · đã có {used}/{max} ảnh
         </Text>
       </Text>
       <View style={styles.grid}>
