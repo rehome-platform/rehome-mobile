@@ -131,9 +131,16 @@ function Footer({ order, onPay, onTrack, onConfirm, onRate, onReturn }) {
   }
 }
 
-// Thẻ đơn ở BR-10: mã đơn · kho · nhãn trạng thái → món đầu (+ "và n món khác") → dòng cuối theo trạng thái
+// Thẻ đơn ở BR-10:
+//   [mã đơn · ngày đặt]                    [nhãn trạng thái]
+//   [ảnh] tên món đầu (2 dòng) / "Từ <điểm ký gửi>" / "+ n món khác"
+//   Tổng thanh toán (n món)                         358.400 đ
+//   ─────────────────────────────────────────────────────────
+//   dòng cuối theo trạng thái + nút
+// Danh sách đơn của BE (OrderSummaryResponse) không có giá từng món → hiện TỔNG đơn (gồm phí ship)
 export function OrderCard({ order, onPress, ...actions }) {
   const first = order.firstItem;
+  const count = order.itemCount || 1;
   return (
     <Pressable
       onPress={onPress}
@@ -146,9 +153,16 @@ export function OrderCard({ order, onPress, ...actions }) {
       ]}
     >
       <View style={styles.head}>
-        <Text style={styles.headText} numberOfLines={1}>
-          {order.orderNo} · {order.warehouseName}
-        </Text>
+        <View style={styles.headLeft}>
+          <Text style={styles.orderNo} numberOfLines={1}>
+            {order.orderNo}
+          </Text>
+          {order.createdAt ? (
+            <Text style={styles.muted}>
+              Đặt {toDate(order.createdAt).format("DD/MM/YYYY")}
+            </Text>
+          ) : null}
+        </View>
         <OrderStatusBadge status={order.status} />
       </View>
 
@@ -163,7 +177,7 @@ export function OrderCard({ order, onPress, ...actions }) {
             ) : (
               <Ionicons
                 name="shirt-outline"
-                size={22}
+                size={24}
                 color={colors.textSecondary}
               />
             )}
@@ -172,21 +186,41 @@ export function OrderCard({ order, onPress, ...actions }) {
             <Text style={styles.name} numberOfLines={2}>
               {first.name}
             </Text>
-            <Text style={styles.strong}>{formatVnd(first.price)}</Text>
-            {order.itemCount > 1 ? (
-              <Text style={styles.muted}>
-                và {order.itemCount - 1} món khác
-              </Text>
+            {order.warehouseName ? (
+              <View style={styles.from}>
+                <Ionicons
+                  name="storefront-outline"
+                  size={12}
+                  color={colors.textSecondary}
+                />
+                <Text style={styles.muted} numberOfLines={1}>
+                  {order.warehouseName}
+                </Text>
+              </View>
+            ) : null}
+            {count > 1 ? (
+              <Text style={styles.muted}>+ {count - 1} món khác</Text>
             ) : null}
           </View>
         </View>
       ) : null}
+
       {order.returnRequestId ? (
-        <Text style={styles.muted}>↩ Có yêu cầu trả hàng</Text>
+        <View style={styles.from}>
+          <Ionicons
+            name="return-down-back-outline"
+            size={14}
+            color={colors.textSecondary}
+          />
+          <Text style={styles.muted}>Có yêu cầu trả hàng</Text>
+        </View>
       ) : null}
 
-      {order.itemCount > 1 ? (
-        <Text style={styles.total}>Tổng {formatVnd(order.totalAmount)}</Text>
+      {order.totalAmount != null ? (
+        <View style={styles.totalRow}>
+          <Text style={styles.muted}>Tổng thanh toán ({count} món)</Text>
+          <Text style={styles.total}>{formatVnd(order.totalAmount)}</Text>
+        </View>
       ) : null}
 
       <View style={styles.footer}>
@@ -219,11 +253,23 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.neutral,
   },
-  headText: { flex: 1, ...textStyles.caption, color: colors.textSecondary },
+  headLeft: { flex: 1, gap: 2 },
+  orderNo: {
+    ...textStyles.caption,
+    fontFamily: fonts.semibold,
+    color: colors.text,
+  },
   body: { flexDirection: "row", gap: spacing.md },
+  from: { flexDirection: "row", alignItems: "center", gap: 4 },
+  totalRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
   thumb: {
-    width: 56,
-    height: 56,
+    width: 64,
+    height: 64,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
@@ -242,10 +288,12 @@ const styles = StyleSheet.create({
     ...textStyles.body,
     fontFamily: fonts.semibold,
     color: colors.primary,
-    textAlign: "right",
   },
   footer: {
     minHeight: 36,
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.neutral,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
