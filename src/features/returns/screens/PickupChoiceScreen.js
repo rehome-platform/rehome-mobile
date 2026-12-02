@@ -9,7 +9,8 @@ import {
   View,
 } from "react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
-import { colors, fonts, radius, spacing, textStyles } from "@/theme";
+import { colors, fonts, radius, spacing, textStyles, tones } from "@/theme";
+import { Ionicons } from "@expo/vector-icons";
 import { FEATURES } from "@/config/env";
 import { Screen } from "@/components/ui/Screen";
 import { refreshActive } from "@/lib/query/refresh";
@@ -279,11 +280,20 @@ export default function PickupChoiceScreen() {
       footer={footer}
       contentStyle={styles.content}
     >
-      <View style={styles.banner}>
-        <Text style={styles.muted}>
-          {[r.code, "không hợp lệ"].filter(Boolean).join(" · ")}
-        </Text>
-        <Text style={styles.strong}>
+      {/* Trước: "{mã} · không hợp lệ" — BE không trả mã nên chỉ còn chữ "không hợp lệ" cụt nghĩa */}
+      <View style={[styles.banner, expired && styles.bannerExpired]}>
+        <Ionicons
+          name={expired ? "alert-circle-outline" : "time-outline"}
+          size={22}
+          color={expired ? colors.error : tones.warning.fg}
+        />
+        <View style={styles.flex}>
+          <Text style={styles.strong}>Yêu cầu trả hàng không được chấp nhận</Text>
+          <Text style={styles.muted}>
+            {[r.code, "Món được giữ để bạn nhận lại"].filter(Boolean).join(" · ")}
+          </Text>
+        </View>
+        <Text style={[styles.strong, expired && styles.expiredText]}>
           {expired ? "Đã hết hạn" : `Còn ${formatTimeLeft(r.pickupDeadline)}`}
         </Text>
       </View>
@@ -387,12 +397,13 @@ const styles = StyleSheet.create({
   banner: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
     gap: spacing.sm,
     padding: spacing.md,
     borderRadius: radius.input,
-    backgroundColor: colors.neutral,
+    backgroundColor: tones.warning.bg,
   },
+  bannerExpired: { backgroundColor: tones.danger.bg },
+  expiredText: { color: colors.error },
   itemCard: {
     gap: spacing.xs,
     padding: spacing.md,
