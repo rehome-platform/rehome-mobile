@@ -1,7 +1,7 @@
 // Thư mục upload — enum UploadFolder của BE (7572732). Client chỉ gửi TÊN, BE tự đặt đường dẫn
 // Tối đa 10MB/tệp; jpg/png/webp; PDF chỉ nhận ở ORGANIZATION_DOCUMENTS
 export const UPLOAD_FOLDER = {
-  PRODUCTS: "PRODUCTS", // BE kiểm ảnh bằng AI: không phải quần áo → 400 PRODUCT_IMAGE_NOT_CLOTHING
+  PRODUCTS: "PRODUCTS", // gửi qua /uploads/products: BE kiểm ảnh bằng AI, không phải quần áo → 400 PRODUCT_IMAGE_NOT_CLOTHING
   CONSIGNMENT_FORMS: "CONSIGNMENT_FORMS",
   RETURN_REQUESTS: "RETURN_REQUESTS",
   COMMUNITY_POSTS: "COMMUNITY_POSTS",

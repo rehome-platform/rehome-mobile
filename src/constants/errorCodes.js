@@ -10,6 +10,7 @@ export const ERROR_CODES = {
   TOO_MANY_PENDING_FORMS: "TOO_MANY_PENDING_FORMS", // ký gửi: đã có 5 form chờ duyệt (API 15, 409)
   FORM_NOT_EDITABLE: "CONSIGNMENT_FORM_NOT_PENDING", // ký gửi: form không còn Chờ duyệt (API 18, 409) — tên mã BE thật
   PRODUCT_IMAGE_NOT_CLOTHING: "PRODUCT_IMAGE_NOT_CLOTHING", // upload PRODUCTS: ảnh không phải quần áo / không rõ (400)
+  PRODUCT_IMAGE_VALIDATION_UNAVAILABLE: "PRODUCT_IMAGE_VALIDATION_UNAVAILABLE", // upload PRODUCTS: AI tạm không kiểm được (503)
   BELOW_FLOOR_PRICE: "BELOW_FLOOR_PRICE", // giảm giá: thấp hơn giá sàn (API 23, 409)
   PRICE_CHANGE_LIMIT_REACHED: "PRICE_CHANGE_LIMIT_REACHED", // giảm giá: hôm nay đã đổi rồi (API 23, 409)
   DECISION_EXPIRED: "DECISION_EXPIRED", // cuối kỳ: quá hạn 30 ngày chọn cách xử lý (API 24, 409)
