@@ -11,7 +11,9 @@ import { RemoteImage } from "@/components/ui/RemoteImage";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
-import { colors, fonts, radius, spacing, textStyles } from "@/theme";
+import { colors, fonts, radius, spacing, textStyles, tones } from "@/theme";
+
+const TAKE_BACK_PICKUP_DAYS = 30;
 import { Screen } from "@/components/ui/Screen";
 import { refreshActive } from "@/lib/query/refresh";
 import { AppHeader } from "@/components/ui/AppHeader";
@@ -142,6 +144,9 @@ function EndOfTermBody({ product, header, initialChoice }) {
   const [error, setError] = useState(null);
   const decision = product.endOfTermDecision;
   const left = daysLeft(decision.deadline);
+  // Hạn lấy hàng = lúc xác nhận + 30 ngày (BE app.end-of-term.take-back-pickup-deadline-days, mặc định 30).
+  // BE chỉ trả hạn này SAU khi chọn → trước đó tính từ hôm nay để người dùng biết cụ thể
+  const pickupBy = dayjs().add(TAKE_BACK_PICKUP_DAYS, "day").format("DD/MM/YYYY");
   const total = productTiming(product).totalDays;
   const history = product.termHistory ?? [];
 
@@ -177,7 +182,7 @@ function EndOfTermBody({ product, header, initialChoice }) {
     Alert.alert(
       takeBack ? "Nhận lại hàng?" : "Ký gửi lại?",
       takeBack
-        ? `Bạn đến ${product.warehouseName} nhận hàng trước hạn hiện sau khi xác nhận. Lựa chọn này không đổi lại được.`
+        ? `Bạn đến ${product.warehouseName} nhận hàng trong ${TAKE_BACK_PICKUP_DAYS} ngày (trước ${pickupBy}). Lựa chọn này không đổi lại được.`
         : "ReHome sẽ xem lại tình trạng và đề xuất giá mới, bạn xác nhận biên nhận mới thì hàng lên sàn lại. Lựa chọn này không đổi lại được.",
       [
         { text: "Huỷ", style: "cancel" },
@@ -199,7 +204,14 @@ function EndOfTermBody({ product, header, initialChoice }) {
       contentStyle={styles.noPad}
       footer={
         <Button
-          title="Xác nhận lựa chọn"
+          // Nút nói rõ đang xác nhận gì (như các app: "Xác nhận nhận lại hàng" thay vì "Xác nhận lựa chọn")
+          title={
+            selected === TAKE_BACK
+              ? "Xác nhận nhận lại hàng"
+              : selected
+                ? "Xác nhận ký gửi lại"
+                : "Chọn một cách xử lý"
+          }
           onPress={onConfirm}
           loading={decide.isPending}
         />
@@ -238,8 +250,8 @@ function EndOfTermBody({ product, header, initialChoice }) {
         <Text style={styles.sectionTitle}>CHỌN MỘT TRONG HAI</Text>
         <Option
           title="Nhận lại hàng — miễn phí"
-          description={`Sản phẩm được giữ lại cho bạn. Đến ${product.warehouseName} trước hạn hiện sau khi xác nhận, đọc mã Member tại quầy để nhận.`}
-          note="Không tính phí rút hàng ở bước này, kể cả khi đã ngoài cửa sổ rút miễn phí đầu kỳ."
+          description={`ReHome giữ món cho bạn ${TAKE_BACK_PICKUP_DAYS} ngày. Đến ${product.warehouseName}, đọc mã Member tại quầy để nhận.`}
+          note={`Nhận trước ${pickupBy} nếu xác nhận hôm nay. Không mất phí rút hàng.`}
           selected={selected === TAKE_BACK}
           onPress={() => pick(TAKE_BACK)}
         />
@@ -282,10 +294,11 @@ const styles = StyleSheet.create({
   noPad: { paddingBottom: spacing.lg },
   content: { gap: spacing.lg, padding: spacing.lg },
   flex: { flex: 1 },
+  // Việc CẦN bạn làm, có hạn → nền vàng (giống các thông báo cần xử lý khác), không xám như thông tin thường
   banner: {
     gap: spacing.xs,
     padding: spacing.lg,
-    backgroundColor: colors.neutral,
+    backgroundColor: tones.warning.bg,
   },
   bannerTitle: { ...textStyles.title, color: colors.text },
   body: { ...textStyles.body, color: colors.text },
