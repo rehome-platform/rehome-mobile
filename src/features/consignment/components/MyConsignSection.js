@@ -10,7 +10,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -115,6 +115,15 @@ export function MyConsignSection({ banner }) {
   const query = useMyConsignItems();
   const { stages } = query;
   const [picked, setPicked] = useState(null); // null = chưa bấm tab nào
+
+  // Màn khác mở thẳng một tab: /consign?stage=PENDING (vd. vừa gửi yêu cầu → Chờ duyệt).
+  // Mở xong xoá param → lần sau vào tab lại tự chọn như thường
+  const { stage } = useLocalSearchParams();
+  useEffect(() => {
+    if (!CONSIGN_STAGE_TABS.some((t) => t.value === stage)) return;
+    setPicked(stage);
+    router.setParams({ stage: undefined });
+  }, [stage]);
 
   // Lần đầu: tự mở tab có việc cần làm → tab đầu có món → Chờ duyệt
   const tabs = tabsOf(stages);

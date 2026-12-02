@@ -34,6 +34,7 @@ import { BatchItemCard } from "@/features/consignment/components/BatchItemCard";
 import { usePendingFormCount } from "@/features/consignment/hooks/usePendingFormCount";
 import { consignKeys } from "@/features/consignment/api/queryKeys";
 import { formToItem } from "@/features/consignment/utils/consignItem";
+import { CONSIGN_STAGE } from "@/constants/consignment";
 
 const STEPS = ["Địa điểm", "Món", "Xem lại"];
 
@@ -254,7 +255,11 @@ export default function CreateFormScreen() {
           : `Đã gửi ${okKeys.length} yêu cầu ký gửi`,
       );
       reset();
-      return router.replace("/consign");
+      // Mở thẳng tab Chờ duyệt (không để tự chọn tab có việc cần làm như Chờ xử lý)
+      return router.replace({
+        pathname: "/consign",
+        params: { stage: CONSIGN_STAGE.PENDING },
+      });
     }
     okKeys.forEach(removeItem); // món đã gửi xong → bỏ khỏi lần gửi, chỉ giữ món lỗi + món bỏ tích
     if (okKeys.length)
