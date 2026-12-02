@@ -5,14 +5,22 @@
 // [CHỜ BE/Moderator] thêm danh mục Giày dép, Mũ nón, Túi xách, Phụ kiện → tự vào đúng nhóm
 export const CATEGORY_GROUPS = [
   // svg: vẽ bằng ClothingIcon (Ionicons không có quần / váy đầm); icon: tên Ionicons dự phòng
-  { key: "TOP", label: "Áo", icon: "shirt-outline", svg: "shirt", pattern: /^áo/i },
-  { key: "BOTTOM", label: "Quần", icon: "man-outline", svg: "pants", pattern: /^quần/i },
+  // Nhóm = slot thử đồ AI của BE (TOP / BOTTOM / DRESS). pattern chỉ để đoán khi KHÔNG có slot
+  // (form / nháp cũ chỉ có tên): khớp đúng slot BE đang gắn — Áo dài = DRESS, Chân váy = BOTTOM
+  { key: "TOP", label: "Áo", icon: "shirt-outline", svg: "shirt", pattern: /^áo(?!\s*dài)/i },
+  {
+    key: "BOTTOM",
+    label: "Quần & Chân váy",
+    icon: "man-outline",
+    svg: "pants",
+    pattern: /^(quần|chân váy)/i,
+  },
   {
     key: "DRESS",
     label: "Váy & Đầm",
     icon: "woman-outline",
     svg: "dress",
-    pattern: /^(váy|đầm|chân váy|jumpsuit)/i,
+    pattern: /^(váy|đầm|jumpsuit|áo\s*dài)/i,
   },
   {
     key: "SHOES",
@@ -30,8 +38,13 @@ export const CATEGORY_GROUPS = [
   { key: "OTHER", label: "Khác", icon: "pricetags-outline", pattern: null },
 ];
 
-export const groupOfCategory = (name = "") =>
-  CATEGORY_GROUPS.find((g) => g.pattern?.test(name.trim()))?.key ?? "OTHER";
+// Có slot thử đồ từ BE → dùng luôn (admin thêm danh mục mới tự vào đúng nhóm); không có → đoán theo tên
+const SLOT_GROUPS = ["TOP", "BOTTOM", "DRESS"];
+export const groupOfCategory = (name = "", tryonSlot = null) =>
+  SLOT_GROUPS.includes(tryonSlot)
+    ? tryonSlot
+    : (CATEGORY_GROUPS.find((g) => g.pattern?.test(name.trim()))?.key ??
+      "OTHER");
 
 // Khung ảnh theo nhóm. required = bắt buộc. Ảnh thêm (ngoài khung) tối đa đủ MAX_PHOTOS
 const CLOTHES_SLOTS = [
