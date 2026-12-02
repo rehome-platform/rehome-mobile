@@ -72,6 +72,9 @@ export const toCreatePayload = (item, warehouseId, photoUrls) => ({
   condition: item.condition || null,
   warehouseId,
   photoUrls,
+  // Ký gửi lại từ yêu cầu bị từ chối / hết hạn → BE nối form mới với form cũ (B47) để Moderator thấy lý do lần trước.
+  // undefined → JSON bỏ hẳn field (form mới bình thường); BE chưa có field thì Spring bỏ qua, không lỗi
+  resubmittedFromFormId: item.resubmittedFromFormId || undefined,
 });
 // Yêu cầu cũ (API 17, bị từ chối / hết hạn) → 1 món để ký gửi lại.
 // Ảnh cũ là URL đã upload: 3 ảnh đầu điền vào 3 khung bắt buộc, còn lại vào "ảnh khác".
@@ -80,6 +83,8 @@ export const formToItem = (form) => {
   const urls = form.photoUrls ?? [];
   return {
     key: `item-${Date.now()}`,
+    resubmittedFromFormId: form.id, // nhớ form cũ → gửi kèm khi lưu nháp
+
     group: groupOfCategory(form.categoryName),
     categoryId: form.categoryId ?? "",
     categoryName: form.categoryName ?? "",
@@ -130,6 +135,9 @@ export const draftToItem = (draft) => {
   return {
     key: `draft-${draft.id}`,
     draftId: draft.id,
+    // Nháp mở lại từ server vẫn giữ liên kết form cũ (BE trả sau khi làm B47)
+    resubmittedFromFormId:
+      draft.resubmittedFrom?.id ?? draft.resubmittedFromFormId ?? undefined,
     group,
     categoryId: draft.categoryId ?? "",
     categoryName: draft.categoryName ?? "",

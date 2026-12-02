@@ -156,6 +156,7 @@ export default function ItemEditorScreen() {
         ...values,
         key: editing?.key,
         draftId: editing?.draftId,
+        resubmittedFromFormId: editing?.resubmittedFromFormId,
       });
       saveItem(saved);
       showToast("Đã lưu nháp món này");
