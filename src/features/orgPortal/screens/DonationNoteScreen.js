@@ -4,12 +4,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { orgContentKeys } from "@/features/orgPortal/api/queryKeys";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { colors, fonts, radius, spacing, textStyles } from "@/theme";
+import { colors, fonts, spacing, textStyles } from "@/theme";
 import { Screen } from "@/components/ui/Screen";
 import { AppHeader } from "@/components/ui/AppHeader";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { ErrorBox } from "@/components/ui/ErrorBox";
+import { NoteBox } from "@/components/ui/NoteBox";
 import { TextField } from "@/components/ui/TextField";
 import { showToast } from "@/utils/toast";
 import { DONATION_NOTE_LIMITS } from "@/constants/donation";
@@ -49,7 +50,7 @@ export default function DonationNoteScreen() {
         queryKey: orgContentKeys.donationNotes(id),
       });
       queryClient.invalidateQueries({ queryKey: orgContentKeys.campaign(id) });
-      showToast("Đã lưu note");
+      showToast("Đã lưu ghi chép");
       goBack();
     },
   });
@@ -57,7 +58,7 @@ export default function DonationNoteScreen() {
   const onSkip = () => {
     if (!isDirty) return goBack();
     Alert.alert(
-      "Bỏ note đang ghi?",
+      "Bỏ ghi chép đang nhập?",
       "Những gì bạn vừa nhập sẽ không được lưu.",
       [
         { text: "Ghi tiếp", style: "cancel" },
@@ -78,7 +79,7 @@ export default function DonationNoteScreen() {
       scroll
       header={
         <View>
-          <AppHeader title="Ghi note quyên góp" onBack={onSkip} />
+          <AppHeader title="Thêm ghi chép" onBack={onSkip} />
           {campaign.data ? (
             <View style={styles.strip}>
               <Text style={styles.stripText} numberOfLines={1}>
@@ -90,31 +91,32 @@ export default function DonationNoteScreen() {
       }
       footer={
         <View style={styles.footer}>
+          {/* Nút phụ bên trái, nút chính bên phải (thói quen Android / iOS) */}
           <Button
-            title="Lưu note"
-            onPress={handleSubmit((values) => save.mutate(values))}
-            loading={save.isPending}
-            style={styles.footerButton}
-          />
-          <Button
-            title="Bỏ qua"
+            title="Huỷ"
             variant="secondary"
             onPress={onSkip}
             disabled={save.isPending}
+            style={styles.footerButton}
+          />
+          <Button
+            title="Lưu ghi chép"
+            onPress={handleSubmit((values) => save.mutate(values))}
+            loading={save.isPending}
             style={styles.footerButton}
           />
         </View>
       }
       contentStyle={styles.content}
     >
-      <View style={styles.explain}>
+      {/* Giải thích ngắn: khung ghi chú chuẩn của app thay cho khung viền đứt nền xám (trông như ô bị khoá) */}
+      <NoteBox>
         <Text style={styles.explainText}>
-          Dành cho chiến dịch nhận tại{" "}
-          <Text style={styles.bold}>địa chỉ riêng</Text> của bạn. Mục này không
-          bắt buộc — chỉ để bạn tự ghi lại ai đã mang đồ đến, hệ thống không
-          theo dõi việc nhận đồ ngoài app.
+          Tự ghi lại người mang đồ tới{" "}
+          <Text style={styles.bold}>địa chỉ của bạn</Text>. Không bắt buộc, chỉ
+          tổ chức của bạn xem được.
         </Text>
-      </View>
+      </NoteBox>
 
       {save.isError ? <ErrorBox message={save.error.message} /> : null}
 
@@ -142,12 +144,12 @@ export default function DonationNoteScreen() {
           onChange={toggleAnonymous}
           style={styles.anon}
         >
-          Ẩn danh — không hỏi tên hoặc người quyên góp không muốn nêu tên
+          Ẩn danh (không hỏi tên hoặc người tặng không muốn nêu tên)
         </Checkbox>
       </View>
 
       <View style={styles.group}>
-        <Text style={styles.label}>Note (tuỳ chọn)</Text>
+        <Text style={styles.label}>Đồ đã nhận (tuỳ chọn)</Text>
         <Controller
           control={control}
           name="note"
@@ -158,15 +160,12 @@ export default function DonationNoteScreen() {
               onChangeText={field.onChange}
               onBlur={field.onBlur}
               maxLength={DONATION_NOTE_LIMITS.NOTE_MAX}
-              placeholder="Vd: Mang đến 1 túi áo ấm trẻ em và 2 chăn mỏng, đồ còn khá mới."
+              placeholder="VD: 1 túi áo ấm trẻ em, 2 chăn mỏng, đồ còn khá mới"
               helper={`${(note ?? "").length} / ${DONATION_NOTE_LIMITS.NOTE_MAX}`}
               error={errors.note?.message}
             />
           )}
         />
-        <Text style={styles.helper}>
-          Chỉ là chữ tự do — không có ô số lượng hay cân nặng.
-        </Text>
       </View>
     </Screen>
   );
@@ -182,20 +181,11 @@ const styles = StyleSheet.create({
   },
   stripText: { ...textStyles.caption, color: colors.textSecondary },
   content: { gap: spacing.lg },
-  explain: {
-    padding: spacing.md,
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: colors.textSecondary,
-    borderRadius: radius.input,
-    backgroundColor: colors.neutral,
-  },
-  explainText: { ...textStyles.caption, color: colors.textSecondary },
+  explainText: { ...textStyles.body, color: colors.textSecondary },
   bold: { fontFamily: fonts.semibold, color: colors.text },
   group: { gap: spacing.xs },
   label: { ...textStyles.label, fontSize: 14, color: colors.text },
   anon: { marginTop: spacing.xs },
-  helper: { ...textStyles.caption, color: colors.textSecondary },
   footer: { flexDirection: "row", gap: spacing.md },
   footerButton: { flex: 1 },
 });

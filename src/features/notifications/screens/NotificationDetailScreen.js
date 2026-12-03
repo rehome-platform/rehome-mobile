@@ -86,19 +86,22 @@ export default function NotificationDetailScreen({
   }
 
   const href = notificationRoute(n, viewer);
+  // Tổ chức: thông báo lượt quyên góp (có kho) mở thẳng danh sách lượt của kho đó → nút ghi đúng nơi sẽ tới
+  const buttonLabel =
+    viewer === "org" && n.targetType === T.CAMPAIGN && n.warehouseId
+      ? "Xem lượt quyên góp"
+      : (TARGET_LABEL[n.targetType] ?? "Xem chi tiết");
   const tone = toneOf(n.title);
   // "… Áo len Mango. Lý do: Ảnh mờ…" → tách lý do ra khung riêng cho dễ đọc
   const [main, reason] = splitReason(n.body || "Không có nội dung thêm.");
   return (
-    <Screen onRefresh={refreshActive}
+    <Screen
+      onRefresh={refreshActive}
       scroll
       header={header}
       footer={
         href ? (
-          <Button
-            title={TARGET_LABEL[n.targetType] ?? "Xem chi tiết"}
-            onPress={() => router.push(href)}
-          />
+          <Button title={buttonLabel} onPress={() => router.push(href)} />
         ) : null
       }
       contentStyle={styles.content}
@@ -124,20 +127,21 @@ export default function NotificationDetailScreen({
           </View>
         ) : null}
       </View>
-      {href ? (
-        <Text style={styles.hint}>
-          Bấm nút bên dưới để xem chi tiết và xử lý tiếp.
-        </Text>
-      ) : null}
     </Screen>
   );
 }
 
 // Màu theo nội dung: tin xấu (từ chối, huỷ, hết hạn…) đỏ · tin vui (duyệt, lên sàn, đã bán…) xanh · còn lại trung tính
-const BAD = /từ chối|huỷ|hủy|hết hạn|quá hạn|vi phạm|thất bại|bị khoá|bị khóa|hỏng/i;
-const GOOD = /được duyệt|đã duyệt|lên sàn|đã bán|thành công|hoàn tất|đã nhận|cộng tiền|xác minh/i;
+const BAD =
+  /từ chối|huỷ|hủy|hết hạn|quá hạn|vi phạm|thất bại|bị khoá|bị khóa|hỏng/i;
+const GOOD =
+  /được duyệt|đã duyệt|lên sàn|đã bán|thành công|hoàn tất|đã nhận|cộng tiền|xác minh|bàn giao|quyên góp mới/i;
 const toneOf = (title = "") =>
-  BAD.test(title) ? tones.danger : GOOD.test(title) ? tones.success : tones.info;
+  BAD.test(title)
+    ? tones.danger
+    : GOOD.test(title)
+      ? tones.success
+      : tones.info;
 
 const splitReason = (text) => {
   const i = text.indexOf("Lý do:");
@@ -190,9 +194,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   reasonLabel: { ...textStyles.caption, fontFamily: fonts.semibold },
-  hint: {
-    ...textStyles.caption,
-    color: colors.textSecondary,
-    textAlign: "center",
-  },
 });

@@ -74,7 +74,7 @@ export const donationNoteSchema = z
       .trim()
       .max(
         DONATION_NOTE_LIMITS.NOTE_MAX,
-        `Note tối đa ${DONATION_NOTE_LIMITS.NOTE_MAX} ký tự`,
+        `Tối đa ${DONATION_NOTE_LIMITS.NOTE_MAX} ký tự`,
       ),
   })
   .refine((d) => d.isAnonymous || d.donorName.length > 0, {
