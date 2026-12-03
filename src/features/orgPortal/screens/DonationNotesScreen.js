@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import dayjs from "dayjs";
+import { Ionicons } from "@expo/vector-icons";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
 import { Screen } from "@/components/ui/Screen";
 import { AppHeader } from "@/components/ui/AppHeader";
@@ -22,26 +23,43 @@ import { useMyCampaign } from "@/features/orgPortal/hooks/useMyCampaign";
 import { useDonationNotes } from "@/features/orgPortal/hooks/useDonationNotes";
 
 // OC-08 xem lại · Note quyên góp đã ghi của một chiến dịch (nhận tại địa chỉ riêng), mới nhất trước.
-// Chiến dịch đã đóng vẫn xem được, chỉ ẩn "Ghi note mới". Note chỉ để tổ chức tự ghi nhớ — không sửa / xoá
+// Chiến dịch đã đóng vẫn xem được, chỉ ẩn "Thêm ghi chép". Ghi chép chỉ để tổ chức tự ghi nhớ — không sửa / xoá
+// Thẻ: vòng chữ cái đầu (ẩn danh → icon người) · tên + giờ · nội dung đồ đã nhận
 function NoteCard({ item }) {
+  const name = item.isAnonymous ? "Ẩn danh" : item.donorName;
   return (
     <View style={styles.card}>
-      <View style={styles.cardHead}>
-        <Text
-          style={[styles.donor, item.isAnonymous && styles.anon]}
-          numberOfLines={1}
-        >
-          {item.isAnonymous ? "Ẩn danh" : item.donorName}
-        </Text>
-        <Text style={styles.time}>
-          {dayjs(item.createdAt).format("HH:mm DD/MM/YYYY")}
-        </Text>
+      <View style={[styles.avatar, item.isAnonymous && styles.avatarAnon]}>
+        {item.isAnonymous ? (
+          <Ionicons
+            name="person-outline"
+            size={18}
+            color={colors.textSecondary}
+          />
+        ) : (
+          <Text style={styles.avatarText}>
+            {(name ?? "?").trim().split(/\s+/).pop()?.[0]?.toUpperCase() ?? "?"}
+          </Text>
+        )}
       </View>
-      {item.note ? (
-        <Text style={styles.note}>{item.note}</Text>
-      ) : (
-        <Text style={styles.noNote}>Không ghi thêm gì</Text>
-      )}
+      <View style={styles.cardBody}>
+        <View style={styles.cardHead}>
+          <Text
+            style={[styles.donor, item.isAnonymous && styles.anon]}
+            numberOfLines={1}
+          >
+            {name}
+          </Text>
+          <Text style={styles.time}>
+            {dayjs(item.createdAt).format("HH:mm · DD/MM/YYYY")}
+          </Text>
+        </View>
+        {item.note ? (
+          <Text style={styles.note}>{item.note}</Text>
+        ) : (
+          <Text style={styles.noNote}>Không ghi thêm gì</Text>
+        )}
+      </View>
     </View>
   );
 }
@@ -75,11 +93,11 @@ export default function DonationNotesScreen() {
     empty = (
       <EmptyState
         icon="document-text-outline"
-        title="Chưa có note nào"
+        title="Chưa có ghi chép nào"
         description={
           open
-            ? "Khi có người mang đồ tới địa chỉ của bạn, bấm Ghi note mới để tự ghi lại."
-            : "Chiến dịch này không có note nào được ghi."
+            ? "Khi có người mang đồ tới địa chỉ của bạn, bấm Thêm ghi chép để tự ghi lại."
+            : "Chiến dịch này không có ghi chép nào."
         }
       />
     );
@@ -89,18 +107,20 @@ export default function DonationNotesScreen() {
     <Screen
       header={
         <View>
-          <AppHeader title="Note quyên góp" onBack={goBack} />
+          <AppHeader title="Ghi chép quyên góp" onBack={goBack} />
           {campaign.data ? (
             <View style={styles.strip}>
               <Text style={styles.stripText} numberOfLines={1}>
                 {campaignTitleOf(campaign.data)}
-                {query.data ? ` · ${query.data.total} note` : ""}
+                {query.data ? ` · ${query.data.total} ghi chép` : ""}
               </Text>
             </View>
           ) : null}
         </View>
       }
-      footer={open ? <Button title="Ghi note mới" onPress={openNew} /> : null}
+      footer={
+        open ? <Button title="+ Thêm ghi chép" onPress={openNew} /> : null
+      }
       padded={false}
     >
       <FlatList
@@ -145,13 +165,30 @@ const styles = StyleSheet.create({
   list: { flexGrow: 1, padding: spacing.lg },
   gap: { height: spacing.md },
   card: {
-    gap: spacing.xs,
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.md,
     padding: spacing.md,
     borderWidth: 1,
     borderColor: colors.neutral,
     borderRadius: radius.card,
     backgroundColor: colors.surface,
   },
+  avatar: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 18,
+    backgroundColor: colors.highlight,
+  },
+  avatarAnon: { backgroundColor: colors.background },
+  avatarText: {
+    ...textStyles.body,
+    fontFamily: fonts.semibold,
+    color: colors.primary,
+  },
+  cardBody: { flex: 1, gap: 2 },
   cardHead: {
     flexDirection: "row",
     alignItems: "center",

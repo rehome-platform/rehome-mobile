@@ -45,38 +45,62 @@ const fmt = (t, pattern = "DD/MM · HH:mm") => dayjs(t).format(pattern);
 // - Món ký gửi (Member quyên góp món đang ký gửi): ảnh món + "Món ký gửi · SKU" + tên món (BE product)
 // - Quyên góp tại quầy: ảnh hiện vật web Moderator chụp — nằm NHÚNG trong ghi chú (markdown) → tách ra hiện ảnh thật
 // Bấm ảnh → xem phóng to
+// Màu chip theo trạng thái: chờ lấy = việc tổ chức cần làm (cam) · đã bàn giao = xong (xanh) · tạm giữ = trung tính
+const STATUS_TONE = {
+  [DONATION_STATUS.PENDING_PICKUP]: {
+    tone: tones.warning,
+    icon: "time-outline",
+  },
+  [DONATION_STATUS.HANDED_OVER]: {
+    tone: tones.success,
+    icon: "checkmark-circle",
+  },
+  [DONATION_STATUS.ON_HOLD]: {
+    tone: tones.neutral,
+    icon: "pause-circle-outline",
+  },
+};
+
+function StatusChip({ status }) {
+  const s = STATUS_TONE[status] ?? STATUS_TONE[DONATION_STATUS.PENDING_PICKUP];
+  return (
+    <View style={[styles.chip, { backgroundColor: s.tone.bg }]}>
+      <Ionicons name={s.icon} size={12} color={s.tone.fg} />
+      <Text style={[styles.chipText, { color: s.tone.fg }]}>
+        {DONATION_STATUS_LABEL[status] ?? status}
+      </Text>
+    </View>
+  );
+}
+
 function DonationCard({ donation: d, onOpenPhotos }) {
   const handedOver = d.status === DONATION_STATUS.HANDED_OVER;
   // [CHỜ BE — đặc tả 17/11] chiến dịch bị ẩn / tổ chức bị khoá → ReHome tạm giữ lượt này, tổ chức KHÔNG đến lấy được
   const onHold = d.status === DONATION_STATUS.ON_HOLD;
-  const consigned =
-    d.source === DONATION_SOURCE.CONSIGNED_ITEM || !!d.product;
+  const consigned = d.source === DONATION_SOURCE.CONSIGNED_ITEM || !!d.product;
   const { text, photos } = donationContent(d);
   const productPhoto = d.product?.photoUrl;
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, handedOver && styles.cardDone]}>
       <View style={styles.cardHead}>
+        <Ionicons
+          name={d.isAnonymous ? "person-outline" : "person-circle-outline"}
+          size={20}
+          color={colors.textSecondary}
+        />
         <Text
           style={[styles.donor, d.isAnonymous && styles.anonymous]}
           numberOfLines={1}
         >
           {d.isAnonymous ? "Ẩn danh" : d.donorName}
         </Text>
-        <Text
-          style={[
-            styles.chip,
-            handedOver && styles.chipDone,
-            onHold && styles.chipHold,
-          ]}
-        >
-          {DONATION_STATUS_LABEL[d.status]?.toUpperCase()}
-        </Text>
+        <StatusChip status={d.status} />
       </View>
 
       {onHold ? (
         <Text style={styles.holdNote}>
-          ReHome đang tạm giữ lượt này{d.holdReason ? ` (${d.holdReason})` : ""},
-          bạn chưa đến lấy được. Nhân viên ReHome sẽ quyết định chuyển lượt
+          ReHome đang tạm giữ lượt này{d.holdReason ? ` (${d.holdReason})` : ""}
+          , bạn chưa đến lấy được. Nhân viên ReHome sẽ quyết định chuyển lượt
           này.
         </Text>
       ) : null}
@@ -98,9 +122,16 @@ function DonationCard({ donation: d, onOpenPhotos }) {
             style={styles.productPhoto}
           >
             {productPhoto ? (
-              <Image source={{ uri: productPhoto }} style={StyleSheet.absoluteFill} />
+              <Image
+                source={{ uri: productPhoto }}
+                style={StyleSheet.absoluteFill}
+              />
             ) : (
-              <Ionicons name="shirt-outline" size={24} color={colors.textSecondary} />
+              <Ionicons
+                name="shirt-outline"
+                size={24}
+                color={colors.textSecondary}
+              />
             )}
           </Pressable>
           <View style={styles.flex}>
@@ -114,7 +145,12 @@ function DonationCard({ donation: d, onOpenPhotos }) {
         </View>
       ) : null}
 
-      {text ? <Text style={styles.note}>"{text}"</Text> : null}
+      {text ? (
+        <View style={styles.noteBox}>
+          <Text style={styles.noteLabel}>Mô tả đồ</Text>
+          <Text style={styles.note}>{text}</Text>
+        </View>
+      ) : null}
 
       {photos.length ? (
         <View style={styles.photos}>
@@ -131,13 +167,27 @@ function DonationCard({ donation: d, onOpenPhotos }) {
           ))}
         </View>
       ) : null}
-      <Text style={styles.meta}>
-        Ghi nhận {fmt(d.createdAt)}
-        {d.recordedBy ? ` bởi ${d.recordedBy}` : ""}
-        {handedOver && d.handedOverAt
-          ? ` — đã bàn giao cho tổ chức ${fmt(d.handedOverAt, "DD/MM")}`
-          : ""}
-      </Text>
+      {/* Mốc thời gian tách dòng: lúc ReHome nhận đồ · lúc bạn nhận lại. Bỏ mã nhân viên (MOD…) — tổ chức không dùng */}
+      <View style={styles.metaBlock}>
+        <View style={styles.metaRow}>
+          <Ionicons
+            name="archive-outline"
+            size={14}
+            color={colors.textSecondary}
+          />
+          <Text style={styles.meta}>ReHome nhận đồ {fmt(d.createdAt)}</Text>
+        </View>
+        {handedOver && d.handedOverAt ? (
+          <View style={styles.metaRow}>
+            <Ionicons
+              name="checkmark-done-outline"
+              size={14}
+              color={tones.success.fg}
+            />
+            <Text style={styles.meta}>Bạn đã nhận {fmt(d.handedOverAt)}</Text>
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -181,11 +231,19 @@ export default function DonationListScreen() {
     );
   }
 
+  const pending = donations.filter(
+    (d) => d.status === DONATION_STATUS.PENDING_PICKUP,
+  ).length;
+  const done = donations.filter(
+    (d) => d.status === DONATION_STATUS.HANDED_OVER,
+  ).length;
+
   return (
     <Screen
-      header={<AppHeader title="Đơn chờ lấy" onBack={goBack} />}
+      header={<AppHeader title="Lượt quyên góp" onBack={goBack} />}
       padded={false}
     >
+      {/* Dải trên: chiến dịch (nhỏ) → tên kho (đậm) → địa chỉ + giờ mở cửa; nút Chỉ đường gọn bên phải */}
       <View style={styles.strip}>
         {campaign.data ? (
           <Text style={styles.stripCampaign} numberOfLines={1}>
@@ -194,16 +252,32 @@ export default function DonationListScreen() {
         ) : null}
         {warehouse ? (
           <View style={styles.stripRow}>
-            <Text style={styles.stripWarehouse}>
-              {warehouse.name} · {warehouse.address}
-            </Text>
-            <Button
-              title="Chỉ đường"
-              variant="text"
+            <View style={styles.flex}>
+              <Text style={styles.stripWarehouse}>{warehouse.name}</Text>
+              <Text style={styles.muted}>{warehouse.address}</Text>
+              {warehouse.openingHours ? (
+                <Text style={styles.muted}>
+                  Mở cửa {warehouse.openingHours}
+                </Text>
+              ) : null}
+            </View>
+            <Pressable
               onPress={() =>
                 Linking.openURL(mapsUrl({ address: warehouse.address }))
               }
-            />
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.mapBtn,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Ionicons
+                name="navigate-outline"
+                size={16}
+                color={colors.primary}
+              />
+              <Text style={styles.mapText}>Chỉ đường</Text>
+            </Pressable>
           </View>
         ) : null}
       </View>
@@ -228,20 +302,35 @@ export default function DonationListScreen() {
         ItemSeparatorComponent={() => <View style={styles.gap} />}
         ListHeaderComponent={
           donations.length ? (
-            <View style={styles.listHead}>
-              <Text style={styles.listTitle}>
-                LƯỢT QUYÊN GÓP · {donations.length}
-              </Text>
-              <Text style={styles.muted}>mới nhất ở trên</Text>
+            <View style={styles.listHeadWrap}>
+              {/* Tổng quan: số đang chờ lấy (việc cần làm) và số đã nhận */}
+              <View style={styles.summary}>
+                <View
+                  style={[styles.sumBox, pending > 0 && styles.sumBoxActive]}
+                >
+                  <Text
+                    style={[
+                      styles.sumValue,
+                      pending > 0 && styles.sumValueActive,
+                    ]}
+                  >
+                    {pending}
+                  </Text>
+                  <Text style={styles.muted}>đang chờ bạn lấy</Text>
+                </View>
+                <View style={styles.sumBox}>
+                  <Text style={styles.sumValue}>{done}</Text>
+                  <Text style={styles.muted}>đã nhận</Text>
+                </View>
+              </View>
+              {pending > 0 ? (
+                <NoteBox>
+                  Tới quầy, nhân viên ReHome xác nhận bàn giao trên hệ thống,
+                  bạn không cần bấm gì trong app.
+                </NoteBox>
+              ) : null}
+              <Text style={styles.listTitle}>MỚI NHẤT Ở TRÊN</Text>
             </View>
-          ) : null
-        }
-        ListFooterComponent={
-          donations.length ? (
-            <NoteBox style={styles.footNote}>
-              Tới quầy, nhân viên ReHome xác nhận bàn giao trên hệ thống — bạn
-              không cần bấm gì trong app.
-            </NoteBox>
           ) : null
         }
         ListEmptyComponent={empty}
@@ -274,51 +363,80 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.neutral,
   },
   stripCampaign: { ...textStyles.caption, color: colors.textSecondary },
-  stripRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  stripRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.md,
+    marginTop: 2,
+  },
   stripWarehouse: {
-    flex: 1,
     ...textStyles.body,
     fontFamily: fonts.semibold,
     color: colors.text,
   },
-  list: { flexGrow: 1, padding: spacing.lg },
-  listHead: {
+  mapBtn: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: spacing.md,
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    borderRadius: 999,
   },
+  mapText: {
+    ...textStyles.caption,
+    fontFamily: fonts.semibold,
+    color: colors.primary,
+  },
+  pressed: { opacity: 0.7 },
+  list: { flexGrow: 1, padding: spacing.lg },
+  listHeadWrap: { gap: spacing.md, marginBottom: spacing.md },
+  summary: { flexDirection: "row", gap: spacing.md },
+  sumBox: {
+    flex: 1,
+    gap: 2,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.neutral,
+    borderRadius: radius.input,
+    backgroundColor: colors.surface,
+  },
+  sumBoxActive: {
+    borderColor: tones.warning.fg,
+    backgroundColor: tones.warning.bg,
+  },
+  sumValue: { ...textStyles.title, fontFamily: fonts.bold, color: colors.text },
+  sumValueActive: { color: tones.warning.fg },
   listTitle: { ...textStyles.label, color: colors.textSecondary },
   muted: { ...textStyles.caption, color: colors.textSecondary },
   gap: { height: spacing.md },
   card: {
-    gap: spacing.xs,
+    gap: spacing.sm,
     padding: spacing.md,
     borderWidth: 1,
     borderColor: colors.neutral,
     borderRadius: radius.card,
     backgroundColor: colors.surface,
   },
-  cardHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  cardDone: { backgroundColor: colors.background },
+  cardHead: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   donor: {
     flex: 1,
     ...textStyles.body,
     fontFamily: fonts.semibold,
     color: colors.text,
   },
-  anonymous: { color: colors.textSecondary },
+  anonymous: { fontStyle: "italic", color: colors.textSecondary },
   chip: {
-    paddingHorizontal: spacing.xs,
-    paddingVertical: 2,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    borderRadius: 4,
-    ...textStyles.label,
-    fontFamily: fonts.bold,
-    color: colors.primary,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+    borderRadius: 999,
   },
-  chipDone: { borderColor: colors.neutral, color: colors.textSecondary },
-  chipHold: { borderColor: tones.warning.fg, color: tones.warning.fg },
+  chipText: { ...textStyles.caption, fontFamily: fonts.semibold },
   holdNote: {
     padding: spacing.sm,
     borderRadius: radius.input,
@@ -335,6 +453,13 @@ const styles = StyleSheet.create({
     ...textStyles.caption,
     color: colors.text,
   },
+  noteBox: {
+    gap: 2,
+    padding: spacing.sm,
+    borderRadius: radius.input,
+    backgroundColor: colors.background,
+  },
+  noteLabel: { ...textStyles.caption, color: colors.textSecondary },
   note: { ...textStyles.body, color: colors.text },
   flex: { flex: 1 },
   product: { flexDirection: "row", alignItems: "center", gap: spacing.md },
@@ -347,8 +472,16 @@ const styles = StyleSheet.create({
     borderRadius: radius.input,
     backgroundColor: colors.neutral,
   },
-  consignedTag: { ...textStyles.label, fontFamily: fonts.semibold, color: colors.primary },
-  productName: { ...textStyles.body, fontFamily: fonts.semibold, color: colors.text },
+  consignedTag: {
+    ...textStyles.label,
+    fontFamily: fonts.semibold,
+    color: colors.primary,
+  },
+  productName: {
+    ...textStyles.body,
+    fontFamily: fonts.semibold,
+    color: colors.text,
+  },
   photos: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
   photo: {
     width: 64,
@@ -357,6 +490,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.input,
     backgroundColor: colors.neutral,
   },
+  metaBlock: {
+    gap: 2,
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.neutral,
+  },
+  metaRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   meta: { ...textStyles.caption, color: colors.textSecondary },
-  footNote: { marginTop: spacing.lg },
 });

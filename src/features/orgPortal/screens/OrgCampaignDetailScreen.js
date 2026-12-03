@@ -17,7 +17,7 @@ import {
   closedLabel,
   isCampaignHidden,
 } from "@/features/orgPortal/utils/campaignRules";
-import { colors, fonts, radius, spacing, textStyles } from "@/theme";
+import { colors, fonts, radius, spacing, textStyles, tones } from "@/theme";
 import { Screen } from "@/components/ui/Screen";
 import { AppHeader } from "@/components/ui/AppHeader";
 import { Button } from "@/components/ui/Button";
@@ -66,6 +66,29 @@ function PlaceRow({ title, lines, right, onPress }) {
     </Pressable>
   );
 }
+
+// Số bên phải mỗi nơi nhận: có việc cần làm (đồ chờ lấy) → chip xanh đậm; không có → chữ xám
+function CountBadge({ active, label }) {
+  return (
+    <View style={styles.countRow}>
+      <Text
+        style={[styles.count, active ? styles.countActive : styles.countZero]}
+      >
+        {label}
+      </Text>
+      <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
+    </View>
+  );
+}
+
+// BE pendingCount chỉ đếm lượt CHỜ LẤY. Lượt đã bàn giao không tính → không ghi "Chưa có đơn" khi pendingCount = 0
+// (kho vẫn có thể có lượt đã bàn giao). [CHỜ BE] donationCount = tổng lượt của kho → phân biệt "chưa có lượt nào"
+const warehouseCountLabel = (w) => {
+  if (w.pendingCount > 0) return `${w.pendingCount} chờ lấy`;
+  if (w.donationCount > 0) return "Đã nhận hết";
+  if (w.donationCount === 0) return "Chưa có lượt nào";
+  return "Không có đồ chờ lấy";
+};
 
 // OC-03 · Chi tiết chiến dịch (wireframe 31/10). Thay khối số liệu (lượt xem, chia sẻ — không có số, B1)
 // bằng khối NƠI NHẬN ĐỒ [GIẢ ĐỊNH, CHỜ LEAD L5]: địa chỉ riêng + "Ghi note" (OC-08), mỗi kho "n chờ lấy ›" (OC-07)
@@ -193,7 +216,7 @@ export default function OrgCampaignDetailScreen() {
             >
               <RemoteImage
                 icon="heart-outline"
-              source={{ uri: c.coverUrl }}
+                source={{ uri: c.coverUrl }}
                 style={StyleSheet.absoluteFill}
               />
             </Pressable>
@@ -257,31 +280,22 @@ export default function OrgCampaignDetailScreen() {
               <PlaceRow
                 title="Địa chỉ của tổ chức"
                 lines={[ownAddress, ownHours]}
-                // Cùng kiểu dòng kho: bấm cả dòng → danh sách note đã ghi (có nút Ghi note mới).
-                // Đã đóng vẫn xem lại được. Số note lấy từ BE nếu có (donationNoteCount), chưa có thì chỉ ghi "Note"
+                // Cùng kiểu dòng kho: bấm cả dòng → danh sách ghi chép (có nút Thêm ghi chép).
+                // Đã đóng vẫn xem lại được. Số ghi chép từ BE (donationNoteCount)
                 onPress={() =>
                   router.push(`/org/my-campaigns/${id}/donation-notes`)
                 }
                 right={
-                  <View style={styles.countRow}>
-                    <Text
-                      style={[
-                        styles.count,
-                        c.donationNoteCount === 0 && styles.countZero,
-                      ]}
-                    >
-                      {c.donationNoteCount != null
+                  <CountBadge
+                    active={!!c.donationNoteCount}
+                    label={
+                      c.donationNoteCount != null
                         ? c.donationNoteCount
-                          ? `${c.donationNoteCount} note`
-                          : "Chưa có note"
-                        : "Note"}
-                    </Text>
-                    <Ionicons
-                      name="chevron-forward"
-                      size={16}
-                      color={colors.textSecondary}
-                    />
-                  </View>
+                          ? `${c.donationNoteCount} ghi chép`
+                          : "Chưa ghi chép"
+                        : "Ghi chép"
+                    }
+                  />
                 }
               />
             ) : null}
@@ -297,23 +311,10 @@ export default function OrgCampaignDetailScreen() {
                   })
                 }
                 right={
-                  <View style={styles.countRow}>
-                    <Text
-                      style={[
-                        styles.count,
-                        w.pendingCount === 0 && styles.countZero,
-                      ]}
-                    >
-                      {w.pendingCount
-                        ? `${w.pendingCount} chờ lấy`
-                        : "Chưa có đơn"}
-                    </Text>
-                    <Ionicons
-                      name="chevron-forward"
-                      size={16}
-                      color={colors.textSecondary}
-                    />
-                  </View>
+                  <CountBadge
+                    active={w.pendingCount > 0}
+                    label={warehouseCountLabel(w)}
+                  />
                 }
               />
             ))}
@@ -404,13 +405,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   placeBody: { flex: 1, gap: 2 },
-  countRow: { flexDirection: "row", alignItems: "center", gap: 2 },
-  count: {
-    ...textStyles.caption,
+  countRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  count: { ...textStyles.caption },
+  countActive: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: 999,
+    overflow: "hidden",
     fontFamily: fonts.semibold,
-    color: colors.primary,
+    color: tones.success.fg,
+    backgroundColor: tones.success.bg,
   },
-  countZero: { fontFamily: fonts.regular, color: colors.textSecondary },
+  countZero: { color: colors.textSecondary },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   chip: {
     paddingHorizontal: spacing.md,
