@@ -24,6 +24,15 @@ import { TRYON_JOB_STATUS as J } from "@/constants/tryon";
 import { useTryonImages } from "../hooks/useTryon";
 import { isNewImage, shortTitle, soldCount } from "../utils/tryonRules";
 
+// Dòng phụ dưới mỗi ảnh: còn mua được mấy món trong bộ đồ đã thử
+// 0 món đã bán → "Còn mua được cả bộ" · bán hết → "Đã bán hết" · bán một phần → "Còn 1/2 món"
+const buyLabel = (item, sold) => {
+  const total = item.items?.length ?? 0;
+  if (sold === 0) return total > 1 ? "Còn mua được cả bộ" : "Còn mua được";
+  if (sold >= total) return "Đã bán hết";
+  return `Còn ${total - sold}/${total} món`;
+};
+
 const goBack = () =>
   router.canGoBack() ? router.back() : router.replace("/account");
 
@@ -116,8 +125,7 @@ export default function CollectionScreen() {
           {shortTitle(item.items)}
         </Text>
         <Text style={styles.caption}>
-          {dayjs(item.createdAt).format("DD/MM/YYYY")} ·{" "}
-          {sold > 0 ? "không mua đủ được" : "còn mua được"}
+          {dayjs(item.createdAt).format("DD/MM/YYYY")} · {buyLabel(item, sold)}
         </Text>
       </Pressable>
     );
