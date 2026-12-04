@@ -14,6 +14,8 @@ import { GroupTabs } from "../components/GroupTabs";
 import { HomeHero } from "../components/HomeHero";
 import { ProductGrid } from "../components/ProductGrid";
 import { TrustStrip } from "../components/TrustStrip";
+import { WarehouseFilterBar } from "../components/WarehouseFilterBar";
+import { useShopLocationStore } from "@/stores/shopLocationStore";
 import { CartButton } from "@/features/cart/components/CartButton";
 import { ChatButton } from "@/features/chat/components/ChatButton";
 import { BellButton } from "@/features/notifications/components/BellButton";
@@ -46,9 +48,11 @@ export default function ShopHomeScreen() {
   );
 
   const categories = useCategoryOptions();
+  const warehouse = useShopLocationStore((s) => s.warehouse);
   const query = useProducts({
     categoryId: categoryId === ALL ? undefined : categoryId,
     tryonSlot: group !== ALL && categoryId === ALL ? group : undefined,
+    warehouseId: warehouse?.id,
   });
 
   const chips = [
@@ -103,6 +107,8 @@ export default function ShopHomeScreen() {
 
   return (
     <Screen edges={["top"]} padded={false} header={<ShopHeader />}>
+      {/* Lọc theo điểm ký gửi: đặt trên cùng, luôn thấy (không cuộn mất như phần đầu danh sách) */}
+      <WarehouseFilterBar onChange={toTop} />
       <GroupTabs options={GROUPS} value={group} onChange={onChangeGroup} />
       {group !== ALL ? (
         <CategoryStrip
@@ -123,10 +129,16 @@ export default function ShopHomeScreen() {
             icon="bag-handle-outline"
             title={
               categoryId === ALL && group === ALL
-                ? "Chưa có món nào lên sàn"
+                ? warehouse
+                  ? "Điểm này chưa có món nào lên sàn"
+                  : "Chưa có món nào lên sàn"
                 : "Danh mục này chưa có món nào"
             }
-            description="ReHome nhận hàng mới mỗi ngày, quay lại sau nhé."
+            description={
+              warehouse
+                ? `Đang chỉ xem món ở ${warehouse.name}. Thử chọn "Tất cả điểm ký gửi" để xem thêm.`
+                : "ReHome nhận hàng mới mỗi ngày, quay lại sau nhé."
+            }
           />
         }
       />

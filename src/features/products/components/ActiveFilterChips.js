@@ -11,10 +11,17 @@ export function ActiveFilterChips({
   filters,
   categories,
   brands,
+  warehouses,
   onChange,
   style,
 }) {
   const chips = [
+    filters.warehouseId && {
+      key: "warehouse",
+      label: labelOf(warehouses, filters.warehouseId),
+      icon: "location-outline",
+      clear: { warehouseId: undefined },
+    },
     filters.categoryId && {
       key: "category",
       label: labelOf(categories, filters.categoryId),
@@ -48,6 +55,9 @@ export function ActiveFilterChips({
           accessibilityLabel={`Bỏ lọc ${c.label}`}
           style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
         >
+          {c.icon ? (
+            <Ionicons name={c.icon} size={14} color={colors.primary} />
+          ) : null}
           <Text style={styles.text}>{c.label}</Text>
           <Ionicons name="close" size={14} color={colors.text} />
         </Pressable>

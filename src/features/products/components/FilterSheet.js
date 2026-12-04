@@ -18,17 +18,19 @@ import { MoneyField } from "@/components/ui/MoneyField";
 const EMPTY = {
   categoryId: undefined,
   brandId: undefined,
+  warehouseId: undefined,
   priceMin: undefined,
   priceMax: undefined,
 };
 
 // BR-03 · Bộ lọc. Sửa trên bản nháp; chỉ "Áp dụng" mới đổi bộ lọc thật.
 // Màn cha chỉ render khi mở → mỗi lần mở, bản nháp lấy lại từ bộ lọc đang dùng.
-// Ẩn Size, Tình trạng, Sắp xếp, Kho: API 49 chưa hỗ trợ / chưa có danh sách kho (PHASE3_GUIDE 0.4 #1)
+// Ẩn Size, Tình trạng, Sắp xếp: API 49 chưa hỗ trợ (PHASE3_GUIDE 0.4 #1). Điểm ký gửi: GET /products?warehouseId=
 export function FilterSheet({
   initial,
   categories = [],
   brands = [],
+  warehouses = [],
   onApply,
   onClose,
 }) {
@@ -73,6 +75,15 @@ export function FilterSheet({
             contentContainerStyle={styles.body}
             keyboardShouldPersistTaps="handled"
           >
+            {warehouses.length > 1 ? (
+              <Section title="Điểm ký gửi">
+                <ChipGroup
+                  options={warehouses}
+                  value={draft.warehouseId}
+                  onChange={toggle("warehouseId")}
+                />
+              </Section>
+            ) : null}
             <Section title="Danh mục">
               <ChipGroup
                 options={categories}

@@ -22,23 +22,35 @@ import { countFilters } from "../utils/filters";
 import { ProductGrid } from "../components/ProductGrid";
 import { ActiveFilterChips } from "../components/ActiveFilterChips";
 import { FilterSheet } from "../components/FilterSheet";
+import { useWarehouses } from "@/features/warehouses/hooks/useWarehouses";
+import { useShopLocationStore } from "@/stores/shopLocationStore";
 
-// BR-02 + BR-03 · Tìm kiếm và bộ lọc (Guest dùng được). Nhận sẵn ?categoryId= nếu có
+// BR-02 + BR-03 · Tìm kiếm và bộ lọc (Guest dùng được). Nhận sẵn ?categoryId= nếu có.
+// Điểm ký gửi dùng chung với trang chủ (shopLocationStore): lọc ở đây thì về trang chủ vẫn giữ, và ngược lại
 export default function SearchScreen() {
   const params = useLocalSearchParams();
   const [text, setText] = useState(""); // chữ đang gõ
   const [search, setSearch] = useState(""); // từ khoá đã bấm tìm
-  const [filters, setFilters] = useState(() => ({
+  const [localFilters, setLocalFilters] = useState(() => ({
     categoryId: params.categoryId,
   }));
+  const warehouse = useShopLocationStore((s) => s.warehouse);
+  const setWarehouse = useShopLocationStore((s) => s.setWarehouse);
   const [sheetOpen, setSheetOpen] = useState(false);
   const inputRef = useRef(null);
   const listRef = useRef(null);
   const categories = useCategoryOptions();
   const brands = useBrandOptions();
+  const { query: warehouseQuery } = useWarehouses();
+  const warehouseOptions = (warehouseQuery.data ?? []).map((w) => ({
+    value: w.id,
+    label: w.name,
+  }));
 
+  const filters = { ...localFilters, warehouseId: warehouse?.id };
   const filterCount = countFilters(filters);
-  const hasCriteria = !!search || filterCount > 0;
+  // Chỉ có điểm ký gửi (chọn từ trang chủ) chưa tính là "đang tìm": mở màn vẫn chờ gõ từ khoá
+  const hasCriteria = !!search || countFilters(localFilters) > 0;
   // Chỉ gọi API khi bấm tìm (Enter) hoặc đổi bộ lọc — không gọi theo từng chữ
   const query = useProducts({ search, ...filters }, { enabled: hasCriteria });
 
@@ -48,8 +60,14 @@ export default function SearchScreen() {
     setSearch(text.trim());
     toTop();
   };
-  const changeFilters = (next) => {
-    setFilters(next);
+  const changeFilters = ({ warehouseId, ...rest }) => {
+    setLocalFilters(rest);
+    if (warehouseId !== warehouse?.id) {
+      const label = warehouseOptions.find(
+        (o) => o.value === warehouseId,
+      )?.label;
+      setWarehouse(warehouseId ? { id: warehouseId, name: label } : null);
+    }
     setSheetOpen(false);
     toTop();
   };
@@ -142,6 +160,14 @@ export default function SearchScreen() {
         filters={filters}
         categories={categories.data}
         brands={brands.data}
+        warehouses={
+          // Danh sách chưa tải xong → vẫn hiện đúng tên điểm đang lọc (lấy từ store)
+          warehouseOptions.length
+            ? warehouseOptions
+            : warehouse
+              ? [{ value: warehouse.id, label: warehouse.name }]
+              : []
+        }
         onChange={changeFilters}
         style={styles.activeChips}
       />
@@ -170,7 +196,7 @@ export default function SearchScreen() {
         <EmptyState
           icon="search-outline"
           title="Bạn đang tìm món gì?"
-          description="Gõ tên món hoặc thương hiệu rồi bấm tìm trên bàn phím. Có thể lọc theo danh mục, thương hiệu, khoảng giá."
+          description="Gõ tên món hoặc thương hiệu rồi bấm tìm trên bàn phím. Có thể lọc theo điểm ký gửi, danh mục, thương hiệu, khoảng giá."
         />
       )}
 
@@ -179,6 +205,7 @@ export default function SearchScreen() {
           initial={filters}
           categories={categories.data}
           brands={brands.data}
+          warehouses={warehouseOptions}
           onApply={changeFilters}
           onClose={() => setSheetOpen(false)}
         />

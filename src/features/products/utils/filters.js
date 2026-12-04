@@ -8,7 +8,7 @@ export const cleanFilters = (filters = {}) =>
 
 // Số bộ lọc đang bật (nút "Lọc · k"). Khoảng giá tính là 1
 export const countFilters = (f = {}) =>
-  [f.categoryId, f.brandId, f.priceMin ?? f.priceMax].filter(
+  [f.categoryId, f.brandId, f.warehouseId, f.priceMin ?? f.priceMax].filter(
     (v) => v != null && v !== "",
   ).length;
 
