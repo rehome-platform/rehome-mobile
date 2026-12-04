@@ -1,5 +1,5 @@
 import dayjs from "dayjs";
-import { ORDER_STATUS as S } from "@/constants/order";
+import { ORDER_STATUS as S, TRACKING_EVENT_LABEL } from "@/constants/order";
 import { toDate } from "./time";
 
 // MỌI điều kiện hiện nút của đơn đặt ở đây (giống getProductView Phase 2). Màn hình chỉ gọi hàm.
@@ -65,6 +65,18 @@ export const ghnTrackingUrl = (code) =>
   `https://donhang.ghn.vn/?order_code=${encodeURIComponent(code)}`;
 
 // "Hôm nay 08:15" / "Hôm qua 22:10" / "08/10 16:30" — thời điểm của mốc hành trình
+// Chữ cho một mốc hành trình GHN (BR-11 chi tiết đơn, BR-12 theo dõi vận chuyển).
+// Ưu tiên câu mô tả tiếng Việt GHN gửi (chi tiết hơn, vd "Tạo đơn hàng"). Mô tả chỉ là mã máy
+// ("delivered", "ready_to_pick" — BE lưu nguyên mã khi GHN không gửi mô tả) hoặc trống → dịch theo bảng
+const isRawCode = (s) => !s || /^[a-z_]+$/i.test(s.trim());
+const labelOfCode = (s) =>
+  s ? TRACKING_EVENT_LABEL[s.trim().toLowerCase()] : null;
+export const trackingEventLabel = (e) => {
+  const text = e.label ?? e.description;
+  if (!isRawCode(text)) return text;
+  return labelOfCode(e.status) ?? labelOfCode(text) ?? text ?? e.status;
+};
+
 export function formatEventTime(v) {
   const t = toDate(v);
   if (t.isSame(dayjs(), "day")) return `Hôm nay ${t.format("HH:mm")}`;

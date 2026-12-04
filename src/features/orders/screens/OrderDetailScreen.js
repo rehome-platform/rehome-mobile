@@ -46,6 +46,7 @@ import {
   wasRefunded,
   ghnTrackingUrl,
   returnDeadlineOf,
+  trackingEventLabel,
 } from "../utils/orderRules";
 import { OrderStatusBadge } from "../components/OrderStatusBadge";
 import { OrderStepper } from "../components/OrderStepper";
@@ -259,7 +260,10 @@ export default function OrderDetailScreen() {
         onPress={() => setConfirming(true)}
       />
     );
-  } else if (order.status === S.COMPLETED && !(order.serviceRating != null && !canRate(order))) {
+  } else if (
+    order.status === S.COMPLETED &&
+    !(order.serviceRating != null && !canRate(order))
+  ) {
     // Đã đánh giá → mục "Đánh giá của bạn" trong màn đã hiện đủ + có link xem chi tiết, không cần nút chân màn
     footer = (
       <Button
@@ -293,7 +297,8 @@ export default function OrderDetailScreen() {
   }
 
   return (
-    <Screen onRefresh={refreshActive}
+    <Screen
+      onRefresh={refreshActive}
       scroll
       header={header}
       footer={footer}
@@ -403,7 +408,7 @@ export default function OrderDetailScreen() {
                 />
                 <View style={styles.flex}>
                   <Text style={i === 0 ? styles.strong : styles.text}>
-                    {e.label ?? e.status}
+                    {trackingEventLabel(e)}
                   </Text>
                   <Text style={styles.muted}>
                     {fmt(e.timestamp)}
@@ -743,6 +748,10 @@ const styles = StyleSheet.create({
     borderColor: colors.primary,
   },
   starsWrap: { alignSelf: "flex-start" },
-  link: { ...textStyles.body, fontFamily: fonts.semibold, color: colors.primary },
+  link: {
+    ...textStyles.body,
+    fontFamily: fonts.semibold,
+    color: colors.primary,
+  },
   footerRow: { flexDirection: "row", gap: spacing.md },
 });

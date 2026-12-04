@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import * as Clipboard from "expo-clipboard";
+import { Ionicons } from "@expo/vector-icons";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
 import { Screen } from "@/components/ui/Screen";
 import { refreshActive } from "@/lib/query/refresh";
@@ -17,16 +18,18 @@ import { ErrorBox } from "@/components/ui/ErrorBox";
 import { NoteBox } from "@/components/ui/NoteBox";
 import { useAuthStore } from "@/stores/authStore";
 import { showToast } from "@/utils/toast";
-import { TRACKING_EVENT_LABEL } from "@/constants/order";
+import { ORDER_STATUS } from "@/constants/order";
 import { useOrder, useTracking } from "../hooks/useOrders";
 import { toDate } from "../utils/time";
-import { formatEventTime, ghnTrackingUrl } from "../utils/orderRules";
+import {
+  formatEventTime,
+  ghnTrackingUrl,
+  trackingEventLabel as eventLabel,
+} from "../utils/orderRules";
 
 const goBack = () =>
   router.canGoBack() ? router.back() : router.replace("/orders");
-// Ưu tiên câu mô tả BE / GHN gửi (chi tiết hơn, vd "lần 2"); không có mới dùng bảng chữ của app
-const eventLabel = (e) =>
-  e.label ?? e.description ?? TRACKING_EVENT_LABEL[e.status] ?? e.status;
+const DONE_STATUSES = [ORDER_STATUS.DELIVERED, ORDER_STATUS.COMPLETED];
 
 // BR-12 · Theo dõi vận chuyển (bình thường / có sự cố). Mốc mới nhất ở trên
 export default function TrackingScreen() {
@@ -63,6 +66,11 @@ export default function TrackingScreen() {
   const events = t.events ?? [];
   const code = t.ghnTrackingCode;
   const latest = events[0];
+  // Đã giao: theo trạng thái đơn, hoặc mốc GHN mới nhất là "delivered" (webhook về trước khi đơn đổi trạng thái)
+  const delivered =
+    DONE_STATUSES.includes(t.status ?? order.data?.status) ||
+    latest?.status?.toLowerCase() === "delivered";
+  const deliveredAt = t.deliveredAt ?? (delivered ? latest?.timestamp : null);
 
   const copyCode = async () => {
     await Clipboard.setStringAsync(code);
@@ -88,7 +96,8 @@ export default function TrackingScreen() {
   );
 
   return (
-    <Screen onRefresh={refreshActive}
+    <Screen
+      onRefresh={refreshActive}
       scroll
       header={header}
       footer={footer}
@@ -108,13 +117,30 @@ export default function TrackingScreen() {
             </Pressable>
           ) : null}
         </View>
-        <Text style={styles.muted}>
-          {t.hasIssue && latest
-            ? `Chưa có cập nhật mới từ ${toDate(latest.timestamp).format("DD/MM")}`
-            : t.expectedDeliveryDate
-              ? `Dự kiến giao ${toDate(t.expectedDeliveryDate).format("DD/MM/YYYY")}`
-              : ""}
-        </Text>
+        {delivered ? (
+          // Đã giao → nói kết quả, không còn "Dự kiến giao" (dễ hiểu nhầm là chưa tới)
+          <View style={styles.doneRow}>
+            <Ionicons
+              name="checkmark-circle"
+              size={16}
+              color={colors.primary}
+            />
+            <Text style={styles.done}>
+              Đã giao thành công
+              {deliveredAt
+                ? ` lúc ${toDate(deliveredAt).format("HH:mm · DD/MM/YYYY")}`
+                : ""}
+            </Text>
+          </View>
+        ) : (
+          <Text style={styles.muted}>
+            {t.hasIssue && latest
+              ? `Chưa có cập nhật mới từ ${toDate(latest.timestamp).format("DD/MM")}`
+              : t.expectedDeliveryDate
+                ? `Dự kiến giao ${toDate(t.expectedDeliveryDate).format("DD/MM/YYYY")}`
+                : ""}
+          </Text>
+        )}
       </View>
 
       {t.hasIssue ? (
@@ -134,6 +160,7 @@ export default function TrackingScreen() {
             return (
               <View key={`${e.timestamp}-${i}`} style={styles.event}>
                 <View style={styles.rail}>
+                  {/* Mốc mới nhất: chấm xanh có viền sáng; mốc cũ: chấm xám (như Shopee / GHN) */}
                   <View style={[styles.dot, i === 0 && styles.dotNow]} />
                   {!last ? <View style={styles.line} /> : null}
                 </View>
@@ -159,8 +186,8 @@ export default function TrackingScreen() {
       )}
 
       <NoteBox>
-        Mốc thời gian lấy từ GHN gửi về, không phải ReHome tự gõ. Nếu GHN chưa cập
-        nhật thì màn này cũng chưa đổi.
+        Hành trình do GHN cập nhật. Kéo xuống để tải lại, hoặc bấm "Xem trên
+        GHN" để xem chi tiết hơn.
       </NoteBox>
     </Screen>
   );
@@ -203,16 +230,26 @@ const styles = StyleSheet.create({
   event: { flexDirection: "row", gap: spacing.md },
   rail: { width: 16, alignItems: "center" },
   dot: {
-    width: 14,
-    height: 14,
-    marginTop: 3,
-    borderRadius: 7,
-    backgroundColor: colors.primary,
+    width: 10,
+    height: 10,
+    marginTop: 5,
+    borderRadius: 5,
+    backgroundColor: colors.neutral,
   },
   dotNow: {
-    backgroundColor: colors.surface,
-    borderWidth: 2,
-    borderColor: colors.primary,
+    width: 16,
+    height: 16,
+    marginTop: 2,
+    borderRadius: 8,
+    borderWidth: 3,
+    borderColor: colors.highlight,
+    backgroundColor: colors.primary,
+  },
+  doneRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  done: {
+    ...textStyles.caption,
+    fontFamily: fonts.semibold,
+    color: colors.primary,
   },
   line: {
     flex: 1,
