@@ -8,11 +8,20 @@ import {
   View,
 } from "react-native";
 import { RemoteImage } from "@/components/ui/RemoteImage";
+import { ClothingIcon } from "@/components/ui/ClothingIcon";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import dayjs from "dayjs";
-import { colors, fonts, radius, spacing, textStyles, tones } from "@/theme";
+import {
+  colors,
+  fonts,
+  radius,
+  shadow,
+  spacing,
+  textStyles,
+  tones,
+} from "@/theme";
 import { DONATION_STATUS } from "@/constants/donation";
 import { Screen } from "@/components/ui/Screen";
 import { AppHeader } from "@/components/ui/AppHeader";
@@ -22,6 +31,7 @@ import { ErrorBox } from "@/components/ui/ErrorBox";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useAuthStore } from "@/stores/authStore";
 import {
+  END_OF_TERM_DECISION,
   ORDER_STEPS,
   orderStepValue,
   PRODUCT_ENDED_LABEL,
@@ -30,7 +40,7 @@ import {
   RECONSIGN_LIMITS,
   RECONSIGN_STATUS,
 } from "@/constants/consignment";
-import { WITHDRAWAL_STATUS } from "@/constants/withdrawal";
+import { DEGRADED_CHOICE, WITHDRAWAL_STATUS } from "@/constants/withdrawal";
 import { FEATURES } from "@/config/env";
 import { formatVnd } from "@/utils/money";
 import {
@@ -77,10 +87,16 @@ function ProductHead({ product }) {
           accessibilityRole="imagebutton"
           accessibilityLabel="Xem ảnh sản phẩm"
         >
-          <RemoteImage source={{ uri: product.photoUrl }} style={styles.thumb} />
+          <RemoteImage
+            source={{ uri: product.photoUrl }}
+            style={styles.thumb}
+          />
         </Pressable>
       ) : (
-        <View style={styles.thumb} />
+        // Chưa có ảnh: khung xám có hình áo (thay ô xám trống trông như ảnh lỗi)
+        <View style={[styles.thumb, styles.thumbEmpty]}>
+          <ClothingIcon name="shirt" size={32} color={colors.textSecondary} />
+        </View>
       )}
       <View style={styles.headInfo}>
         <View style={styles.headTop}>
@@ -405,7 +421,9 @@ function RepricingBox({ product }) {
   if (stage === RECONSIGN_STATUS.COUNTER_OFFERED)
     return (
       <View style={styles.infoBox}>
-        <Text style={styles.boxTitle}>Đang chờ ReHome phản hồi giá bạn đề xuất</Text>
+        <Text style={styles.boxTitle}>
+          Đang chờ ReHome phản hồi giá bạn đề xuất
+        </Text>
         <Text style={styles.body}>
           Bạn đề xuất {formatVnd(d?.memberCounterPrice)}. ReHome phản hồi trong
           khoảng {RECONSIGN_LIMITS.MODERATOR_RESPONSE_DAYS} ngày.
@@ -419,6 +437,183 @@ function RepricingBox({ product }) {
         Bạn đã chọn ký gửi lại. Moderator {product.warehouseName} sẽ xem lại
         tình trạng món hàng và đề xuất giá mới, thường trong 1–2 ngày làm việc.
       </Text>
+    </View>
+  );
+}
+
+// ĐÃ KẾT THÚC: món kết thúc thế nào, lúc nào. Chỉ dùng field BE trả ở /products/mine/{id}:
+// endOfTermDecision (TAKE_BACK + takenBackAt), withdrawalRequest (COMPLETED), degradedCase (choice, pickedUpAt)
+function endedInfo(p) {
+  const wh = p.warehouseName ?? "địa điểm ký gửi";
+  const d = p.endOfTermDecision;
+  const dc = p.degradedCase;
+  switch (p.status) {
+    case PRODUCT_STATUS.WITHDRAWN:
+      if (dc?.pickedUpAt)
+        return {
+          icon: "home-outline",
+          tone: tones.success,
+          title: "Bạn đã nhận lại hàng",
+          body: `Bạn nhận lại món bị hỏng khi trả về (kèm tiền đền một phần) tại ${wh} ngày ${fmtDate(dc.pickedUpAt)}.`,
+        };
+      if (d?.decision === END_OF_TERM_DECISION.TAKE_BACK)
+        return {
+          icon: "home-outline",
+          tone: tones.success,
+          title: "Bạn đã nhận lại hàng",
+          body: `Hết thời gian ký gửi, bạn chọn nhận lại hàng${
+            d.takenBackAt
+              ? ` và đã lấy tại ${wh} ngày ${fmtDate(d.takenBackAt)}`
+              : ""
+          }.`,
+        };
+      if (p.withdrawalRequest?.status === WITHDRAWAL_STATUS.COMPLETED)
+        return {
+          icon: "home-outline",
+          tone: tones.success,
+          title: "Bạn đã rút hàng về",
+          body: `Bạn đã rút món này khỏi sàn và nhận lại tại ${wh}.`,
+        };
+      return {
+        icon: "home-outline",
+        tone: tones.success,
+        title: "Bạn đã nhận lại hàng",
+        body: `Món đã gỡ khỏi sàn và được trả lại cho bạn tại ${wh}.`,
+      };
+    case PRODUCT_STATUS.UNCLAIMED:
+      return {
+        icon: "alert-circle-outline",
+        tone: tones.warning,
+        title: "Món hàng thành vô thừa nhận",
+        body:
+          dc?.choice === DEGRADED_CHOICE.UNCLAIMED
+            ? "Quá hạn chọn cách đền cho món bị hỏng mà ReHome chưa nhận được phản hồi, nên món thành vô thừa nhận và không được đền."
+            : "Quá hạn xử lý mà ReHome chưa nhận được phản hồi, nên bạn không còn quyền sở hữu món này. ReHome chuyển món cho tổ chức từ thiện đối tác và không bồi hoàn.",
+      };
+    case PRODUCT_STATUS.DESTROYED:
+      return {
+        icon: "trash-outline",
+        tone: tones.danger,
+        title: "Món hàng đã bị huỷ",
+        body: `ReHome đã huỷ món này tại ${wh}. Muốn biết thêm lý do, bạn nhắn ReHome ở nút bên dưới.`,
+      };
+    case PRODUCT_STATUS.RETURNED:
+      return {
+        icon: "return-down-back-outline",
+        tone: tones.info,
+        title: "Người mua đã trả lại món này",
+        body: "Đơn không tính tiền cho bạn. Hàng đang ở địa điểm ký gửi, ReHome sẽ liên hệ bạn về cách xử lý tiếp theo.",
+      };
+    case PRODUCT_STATUS.SOLD:
+      return {
+        icon: "bag-check-outline",
+        tone: tones.success,
+        title: "Đã bán",
+        body: "Món đã được bán thành công.",
+      };
+    case PRODUCT_STATUS.DONATED:
+      return {
+        icon: "heart-outline",
+        tone: tones.success,
+        title: "Đã quyên góp",
+        body: "Cảm ơn bạn đã quyên góp món này.",
+      };
+    default:
+      return {
+        icon: "cube-outline",
+        tone: tones.neutral,
+        title: PRODUCT_ENDED_LABEL[p.status] ?? "Đã kết thúc ký gửi",
+        body: `Món đang ở ${wh}, ReHome đang xử lý. Có thắc mắc, bạn nhắn ReHome ở nút bên dưới.`,
+      };
+  }
+}
+
+function EndedCard({ product }) {
+  const info = endedInfo(product);
+  return (
+    <View style={styles.endedCard}>
+      <View style={[styles.endedIcon, { backgroundColor: info.tone.bg }]}>
+        <Ionicons name={info.icon} size={22} color={info.tone.fg} />
+      </View>
+      <View style={styles.flex}>
+        <Text style={styles.boxTitle}>{info.title}</Text>
+        <Text style={styles.muted}>{info.body}</Text>
+      </View>
+    </View>
+  );
+}
+
+// Tóm tắt quá trình ký gửi (nhãn trái · giá trị phải) — chỉ dòng có dữ liệu
+function ConsignSummary({ product: p }) {
+  const totalTerms = p.maxRenewals != null ? p.maxRenewals + 1 : null;
+  const rows = [
+    ["Địa điểm ký gửi", p.warehouseName],
+    [
+      "Giá chốt khi nhận hàng",
+      p.agreedPrice != null ? formatVnd(p.agreedPrice) : null,
+    ],
+    [
+      "Giá bán gần nhất",
+      p.currentPrice != null && p.currentPrice !== p.agreedPrice
+        ? formatVnd(p.currentPrice)
+        : null,
+    ],
+    [
+      "Số kỳ đã ký gửi",
+      p.currentTerm
+        ? `${p.currentTerm}${totalTerms ? ` / ${totalTerms}` : ""} kỳ`
+        : null,
+    ],
+    [
+      `Bắt đầu kỳ ${p.currentTerm ?? ""}`.trim(),
+      p.termStartedAt ? fmtDate(p.termStartedAt) : null,
+    ],
+  ].filter(([, v]) => v);
+  if (!rows.length) return null;
+  return (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>THÔNG TIN KÝ GỬI</Text>
+      <View style={styles.card}>
+        {rows.map(([label, value], i) => (
+          <View
+            key={label}
+            style={[styles.infoRow, i > 0 && styles.infoRowBorder]}
+          >
+            <Text style={styles.muted}>{label}</Text>
+            <Text style={[styles.body, styles.bold, styles.infoValue]}>
+              {value}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+// Lịch sử giá (API 22 priceChanges: changedAt, oldPrice, newPrice) — mới nhất trên cùng
+function PriceHistory({ changes }) {
+  if (!changes?.length) return null;
+  const list = [...changes].sort((a, b) =>
+    dayjs(b.changedAt).diff(dayjs(a.changedAt)),
+  );
+  return (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>LỊCH SỬ GIÁ</Text>
+      <View style={styles.card}>
+        {list.map((c, i) => (
+          <View
+            key={`${c.changedAt}-${i}`}
+            style={[styles.infoRow, i > 0 && styles.infoRowBorder]}
+          >
+            <Text style={styles.muted}>{fmtDate(c.changedAt)}</Text>
+            <Text style={styles.body}>
+              <Text style={styles.strike}>{formatVnd(c.oldPrice)}</Text>
+              {"  →  "}
+              <Text style={styles.bold}>{formatVnd(c.newPrice)}</Text>
+            </Text>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
@@ -508,7 +703,9 @@ function Footer({ product, view }) {
     const proposed = reconsignStatusOf(product) === RECONSIGN_STATUS.PROPOSED;
     return (
       <Button
-        title={proposed ? "Xem giá đề xuất & phản hồi" : "Xem tiến trình ký gửi lại"}
+        title={
+          proposed ? "Xem giá đề xuất & phản hồi" : "Xem tiến trình ký gửi lại"
+        }
         onPress={() => router.push(`${base}/reconsign`)}
       />
     );
@@ -660,16 +857,18 @@ export default function ProductDetailScreen() {
         {/* Đã bán: BE trả kèm order (payoutDueAt / payoutAt) → hiện mốc tiền vào ví */}
         {view === PRODUCT_VIEW.ENDED && product.order ? (
           <OrderBody product={product} />
-        ) : product.status === PRODUCT_STATUS.RETURNED ? (
-          <NoteBox>
-            Người mua đã trả lại món này nên đơn không tính tiền cho bạn. Hàng
-            đang ở địa điểm ký gửi, ReHome sẽ liên hệ bạn về cách xử lý tiếp
-            theo.
-          </NoteBox>
         ) : product.status === PRODUCT_STATUS.DONATED && product.donation ? (
           <DonationBox donation={product.donation} />
-        ) : view === PRODUCT_VIEW.ENDED ? (
-          <NoteBox>{`Sản phẩm đã kết thúc ký gửi: ${PRODUCT_ENDED_LABEL[product.status] ?? product.status}.`}</NoteBox>
+        ) : view === PRODUCT_VIEW.ENDED ||
+          product.status === PRODUCT_STATUS.RETURNED ? (
+          <EndedCard product={product} />
+        ) : null}
+        {/* Đã kết thúc (không có đơn): tóm tắt quá trình ký gửi + lịch sử giá để Member xem lại */}
+        {view === PRODUCT_VIEW.ENDED && !product.order ? (
+          <>
+            <ConsignSummary product={product} />
+            <PriceHistory changes={product.priceChanges} />
+          </>
         ) : null}
         {/* Biên nhận đang áp dụng (hợp đồng, receiptId của /products/mine): xem lại, tải PDF bất cứ lúc nào */}
         {product.receiptId ? (
@@ -722,6 +921,41 @@ const styles = StyleSheet.create({
     height: 80,
     borderRadius: radius.input,
     backgroundColor: colors.neutral,
+  },
+  thumbEmpty: { alignItems: "center", justifyContent: "center" },
+  endedCard: {
+    flexDirection: "row",
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
+    ...shadow.card,
+  },
+  endedIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  card: {
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
+    ...shadow.card,
+  },
+  infoRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  infoRowBorder: { borderTopWidth: 1, borderTopColor: colors.neutral },
+  infoValue: { flexShrink: 1, textAlign: "right" },
+  strike: {
+    color: colors.textSecondary,
+    textDecorationLine: "line-through",
   },
   headInfo: { flex: 1, gap: 2 },
   headTop: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
