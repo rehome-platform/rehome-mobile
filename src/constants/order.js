@@ -89,13 +89,34 @@ export const unavailableLabel = (reason) =>
 
 export const ADDRESS_LIMIT = 5; // BR-06 — BE không giới hạn → app tự chặn
 // API 64 events[].status [CHỜ BE danh sách đủ — câu 7]. Không có trong bảng → dùng chữ BE trả (label/description)
+// Chữ cho từng mốc hành trình. Khoá viết thường = mã trạng thái GHN (BE lưu nguyên ghnStatus, vd "delivered";
+// GHN không gửi mô tả thì BE lấy luôn mã làm description → app phải tự dịch). Tra bằng status.toLowerCase()
 export const TRACKING_EVENT_LABEL = {
-  PICKED_UP: "GHN đã lấy hàng",
-  SORTED: "Đã rời trung tâm phân loại GHN",
-  DELIVERING: "Đang giao đến bạn",
-  FAILED_DELIVERY: "Giao không thành công",
-  DELIVERED: "Giao thành công",
-  RETURNING: "Đang trả hàng về địa điểm ký gửi",
+  ready_to_pick: "Chờ GHN đến lấy hàng",
+  picking: "GHN đang đến lấy hàng",
+  money_collect_picking: "GHN đang đến lấy hàng",
+  picked: "GHN đã lấy hàng",
+  picked_up: "GHN đã lấy hàng", // mock
+  storing: "Hàng đã nhập kho GHN",
+  transporting: "Đang trung chuyển",
+  sorting: "Đang phân loại tại GHN",
+  sorted: "Đã rời trung tâm phân loại GHN", // mock
+  delivering: "Đang giao đến bạn",
+  money_collect_delivering: "Đang giao đến bạn",
+  delivered: "Giao hàng thành công",
+  delivery_fail: "Giao không thành công",
+  failed_delivery: "Giao không thành công", // mock
+  waiting_to_return: "Chờ trả hàng về điểm ký gửi",
+  return: "Đang trả hàng về điểm ký gửi",
+  return_transporting: "Đang trả hàng về điểm ký gửi",
+  return_sorting: "Đang trả hàng về điểm ký gửi",
+  returning: "Đang trả hàng về điểm ký gửi",
+  return_fail: "Trả hàng về điểm ký gửi không thành công",
+  returned: "Đã trả hàng về điểm ký gửi",
+  cancel: "GHN đã huỷ vận đơn",
+  exception: "Đơn gặp sự cố",
+  damage: "Hàng bị hư hỏng khi vận chuyển",
+  lost: "Hàng bị thất lạc",
 };
 
 // BR-14: chữ đi kèm số sao [GIẢ ĐỊNH]
