@@ -7,7 +7,8 @@ import { daysLeft } from "@/utils/consignment";
 
 // Sau khi chọn "Nhận lại hàng": đến địa điểm ký gửi trước hạn, đọc mã Member. Dùng ở KG-11 (kết quả) và KG-09.
 // Hạn lấy từ BE (pickupDeadline — số ngày do Admin cấu hình), KHÔNG tự cộng; BE chưa trả thì không hiện ngày
-export function PickupInfo({ product }) {
+// hideCodeButton: màn đã có khối CounterCheck (QR mã Member ngay trên màn) → bỏ nút trùng
+export function PickupInfo({ product, hideCodeButton = false }) {
   const due =
     product.endOfTermDecision?.pickupDeadline ??
     product.degradedCase?.pickupDeadline ?? // Phase 5: nhận lại món hỏng (BE hiện chưa có hạn riêng)
@@ -28,10 +29,12 @@ export function PickupInfo({ product }) {
         ) : null}
         . Đọc mã Member tại quầy để nhận hàng. Không tính phí rút hàng.
       </Text>
-      <Button
-        title="Mã Member của tôi"
-        onPress={() => router.push("/profile/member-code")}
-      />
+      {hideCodeButton ? null : (
+        <Button
+          title="Mã Member của tôi"
+          onPress={() => router.push("/profile/member-code")}
+        />
+      )}
     </View>
   );
 }

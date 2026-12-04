@@ -32,6 +32,7 @@ import { consignmentApi } from "@/features/consignment/api/consignmentApi";
 import { consignKeys } from "@/features/consignment/api/queryKeys";
 import { DONATE_ENABLED } from "@/features/consignment/api/donateApi";
 import { PickupInfo } from "@/features/consignment/components/PickupInfo";
+import { CounterCheck } from "@/features/consignment/components/CounterCheck";
 
 const { TAKE_BACK, RE_CONSIGN } = END_OF_TERM_DECISION;
 const goBack = () =>
@@ -105,7 +106,8 @@ export default function EndOfTermScreen() {
   if (view === PRODUCT_VIEW.PICKUP) {
     // Vừa chọn nhận lại (hoặc đã chọn từ trước) → hướng dẫn lấy hàng
     return (
-      <Screen onRefresh={refreshActive}
+      <Screen
+        onRefresh={refreshActive}
         scroll
         header={header}
         contentStyle={styles.content}
@@ -137,20 +139,9 @@ export default function EndOfTermScreen() {
             <Text style={styles.caption}>SKU {product.id}</Text>
           </View>
         </View>
-        <PickupInfo product={product} />
-        <View style={styles.steps}>
-          <Text style={styles.sectionTitle}>Ở QUẦY</Text>
-          {[
-            "Đến điểm ký gửi trong giờ mở cửa",
-            "Đưa mã Member (QR) hoặc đọc số điện thoại cho nhân viên",
-            "Kiểm tra món rồi nhận hàng, xong món chuyển sang tab Kết thúc",
-          ].map((t, i) => (
-            <View key={t} style={styles.step}>
-              <Text style={styles.stepNum}>{i + 1}</Text>
-              <Text style={[styles.body, styles.flex]}>{t}</Text>
-            </View>
-          ))}
-        </View>
+        <PickupInfo product={product} hideCodeButton />
+        {/* 3 bước ở quầy: mã Member (QR) → đối chiếu mã hàng trên tem → kiểm tra rồi mới nhận */}
+        <CounterCheck sku={product.id} />
       </Screen>
     );
   }
@@ -185,7 +176,9 @@ function EndOfTermBody({ product, header, initialChoice }) {
   const left = daysLeft(decision.deadline);
   // Hạn lấy hàng = lúc xác nhận + 30 ngày (BE app.end-of-term.take-back-pickup-deadline-days, mặc định 30).
   // BE chỉ trả hạn này SAU khi chọn → trước đó tính từ hôm nay để người dùng biết cụ thể
-  const pickupBy = dayjs().add(TAKE_BACK_PICKUP_DAYS, "day").format("DD/MM/YYYY");
+  const pickupBy = dayjs()
+    .add(TAKE_BACK_PICKUP_DAYS, "day")
+    .format("DD/MM/YYYY");
   const total = productTiming(product).totalDays;
   const history = product.termHistory ?? [];
 
@@ -236,7 +229,8 @@ function EndOfTermBody({ product, header, initialChoice }) {
   };
 
   return (
-    <Screen onRefresh={refreshActive}
+    <Screen
+      onRefresh={refreshActive}
       scroll
       header={header}
       padded={false}
@@ -269,7 +263,10 @@ function EndOfTermBody({ product, header, initialChoice }) {
       <View style={styles.content}>
         <View style={styles.product}>
           {product.photoUrl ? (
-            <RemoteImage source={{ uri: product.photoUrl }} style={styles.thumb} />
+            <RemoteImage
+              source={{ uri: product.photoUrl }}
+              style={styles.thumb}
+            />
           ) : (
             <View style={styles.thumb} />
           )}
@@ -315,7 +312,8 @@ function EndOfTermBody({ product, header, initialChoice }) {
 
         {history.length >= 2 ? (
           <NoteBox>
-            {Number(history[0].price) > Number(history[history.length - 1].price)
+            {Number(history[0].price) >
+            Number(history[history.length - 1].price)
               ? `Sản phẩm đã qua ${history.length} kỳ, giá hạ từ ${formatVnd(history[0].price)} xuống ${formatVnd(
                   history[history.length - 1].price,
                 )} mà chưa bán được. Cân nhắc hạ tiếp hoặc nhận về.`
@@ -351,7 +349,11 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   product: { flexDirection: "row", gap: spacing.md },
-  doneHead: { alignItems: "center", gap: spacing.xs, paddingVertical: spacing.sm },
+  doneHead: {
+    alignItems: "center",
+    gap: spacing.xs,
+    paddingVertical: spacing.sm,
+  },
   doneIcon: {
     width: 56,
     height: 56,
@@ -365,20 +367,6 @@ const styles = StyleSheet.create({
     ...textStyles.body,
     color: colors.textSecondary,
     textAlign: "center",
-  },
-  steps: { gap: spacing.sm },
-  step: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
-  stepNum: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    overflow: "hidden",
-    textAlign: "center",
-    ...textStyles.caption,
-    lineHeight: 22,
-    fontFamily: fonts.semibold,
-    color: colors.onPrimary,
-    backgroundColor: colors.primary,
   },
   thumb: {
     width: 56,
