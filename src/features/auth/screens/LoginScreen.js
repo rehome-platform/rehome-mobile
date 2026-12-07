@@ -25,6 +25,8 @@ const NOTICES = {
   passwordChanged: "Đổi mật khẩu thành công, mời bạn đăng nhập lại.",
   passwordReset:
     "Đặt lại mật khẩu thành công, mời bạn đăng nhập bằng mật khẩu mới.",
+  passwordCreated:
+    "Đã tạo mật khẩu. Từ nay bạn đăng nhập được bằng Google hoặc email + mật khẩu.",
 };
 
 export default function LoginScreen() {
