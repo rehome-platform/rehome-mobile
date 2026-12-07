@@ -184,8 +184,8 @@ function SellingBody({ product }) {
           <Text style={styles.body}>
             Hết {fmtShort(product.endOfTermDeadline)}, sản phẩm gỡ khỏi sàn và
             chuyển sang <Text style={styles.bold}>Chờ xử lý cuối kỳ</Text>. Bạn
-            chọn nhận lại hàng (miễn phí) hoặc ký gửi lại với giá mới trước hạn
-            ReHome thông báo lúc đó. Quá hạn, món hàng thành vô thừa nhận.
+            chọn nhận lại hàng hoặc ký gửi lại với giá mới trước hạn ReHome
+            thông báo lúc đó. Quá hạn, món hàng thành vô thừa nhận.
           </Text>
         </View>
       ) : null}
@@ -343,8 +343,8 @@ function AwaitingBody({ product }) {
 
       {/* Chi tiết 2 cách (nhận lại / ký gửi lại) chỉ nằm ở màn Xử lý cuối kỳ — ở đây tóm 1 dòng, khỏi lặp */}
       <Text style={styles.muted}>
-        Bạn chọn nhận lại hàng (miễn phí) hoặc ký gửi lại với giá mới. Không
-        muốn giữ thì có thể quyên góp.
+        Bạn chọn nhận lại hàng hoặc ký gửi lại với giá mới. Không muốn giữ thì
+        có thể quyên góp.
       </Text>
     </>
   );
@@ -409,7 +409,7 @@ function RepricingBox({ product }) {
         <Text style={styles.body}>
           Xem giá đề xuất rồi xác nhận biên nhận mới để hàng lên sàn lại
           {FEATURES.reconsignNegotiation
-            ? ", đề xuất giá khác hoặc không đồng ý (nhận lại hàng miễn phí)"
+            ? ", đề xuất giá khác hoặc không đồng ý (nhận lại hàng)"
             : ""}
           .
           {FEATURES.reconsignNegotiation && d?.proposalDeadline

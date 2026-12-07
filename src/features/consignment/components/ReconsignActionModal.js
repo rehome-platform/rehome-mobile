@@ -82,7 +82,10 @@ export function ReconsignActionModal({
               <>
                 <View style={styles.hints}>
                   {proposedPrice != null ? (
-                    <Hint label="ReHome đề xuất" value={formatVnd(proposedPrice)} />
+                    <Hint
+                      label="ReHome đề xuất"
+                      value={formatVnd(proposedPrice)}
+                    />
                   ) : null}
                   {product?.currentPrice != null ? (
                     <Hint
@@ -111,8 +114,8 @@ export function ReconsignActionModal({
                   helper={`${note.length} / ${RECONSIGN_LIMITS.NOTE_MAX} ký tự`}
                 />
                 <Text style={styles.muted}>
-                  Giá thấp hơn thường bán nhanh hơn. ReHome sẽ chấp nhận, đề xuất
-                  giá khác hoặc giữ giá trong khoảng{" "}
+                  Giá thấp hơn thường bán nhanh hơn. ReHome sẽ chấp nhận, đề
+                  xuất giá khác hoặc giữ giá trong khoảng{" "}
                   {RECONSIGN_LIMITS.MODERATOR_RESPONSE_DAYS} ngày; sau đó bạn
                   xem và xác nhận biên nhận mới.{" "}
                   <Text style={styles.bold}>
@@ -124,7 +127,7 @@ export function ReconsignActionModal({
               <>
                 <Text style={styles.text}>
                   Biên nhận mới bị huỷ và món chuyển sang{" "}
-                  <Text style={styles.bold}>nhận lại hàng miễn phí</Text>: đến{" "}
+                  <Text style={styles.bold}>nhận lại hàng</Text>: đến{" "}
                   {product?.warehouseName ?? "địa điểm ký gửi"} và đọc mã Member
                   tại quầy trước hạn hiện trên ứng dụng. Quá hạn, món được xem
                   là <Text style={styles.bold}>vô thừa nhận</Text>. Bạn cũng có

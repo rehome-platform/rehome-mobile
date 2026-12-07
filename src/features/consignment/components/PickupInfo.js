@@ -15,7 +15,7 @@ export function PickupInfo({ product }) {
   const left = due ? daysLeft(due) : null;
   return (
     <View style={styles.box}>
-      <Text style={styles.title}>Nhận lại hàng — miễn phí</Text>
+      <Text style={styles.title}>Đến nhận lại hàng</Text>
       <Text style={styles.body}>
         Đến <Text style={styles.bold}>{product.warehouseName}</Text>
         {due ? (
@@ -26,7 +26,7 @@ export function PickupInfo({ product }) {
             {left != null && left >= 0 ? ` (còn ${left} ngày)` : ""}
           </>
         ) : null}
-        . Đọc mã Member tại quầy để nhận hàng. Không tính phí rút hàng.
+        . Đọc mã Member tại quầy để nhận hàng.
       </Text>
       <Button
         title="Mã Member của tôi"
