@@ -64,12 +64,17 @@ function makeListed(products) {
 // Chưa nhập kho → null
 export function listedProductOf(form, products) {
   if (form.productId)
-    return products.find((p) => p.id === form.productId) ?? { id: form.productId };
+    return (
+      products.find((p) => p.id === form.productId) ?? { id: form.productId }
+    );
   const byReceipt = products.find(
     (p) => form.receiptId && p.receiptId === form.receiptId,
   );
   if (byReceipt) return byReceipt;
-  const key = nameKey(form.productName, form.warehouse?.name ?? form.warehouseName);
+  const key = nameKey(
+    form.productName,
+    form.warehouse?.name ?? form.warehouseName,
+  );
   return (
     products.find(
       (p) =>
@@ -78,6 +83,22 @@ export function listedProductOf(form, products) {
         nameKey(p.name, p.warehouseName) === key,
     ) ?? null
   );
+}
+
+// Hạn của việc đang chờ (để xếp món gần hạn lên trước). Không có hạn → xếp cuối nhóm
+function deadlineOf(p, view) {
+  const due =
+    view === V.DEGRADED_DECISION
+      ? p.degradedCase?.decisionDeadline
+      : view === V.AWAITING_DECISION
+        ? p.endOfTermDecision?.deadline
+        : view === V.PICKUP
+          ? (p.endOfTermDecision?.pickupDeadline ??
+            p.degradedCase?.pickupDeadline)
+          : view === V.WITHDRAWING
+            ? p.withdrawalPickupDeadline
+            : null;
+  return due ? new Date(due).getTime() : Number.MAX_SAFE_INTEGER;
 }
 
 function stageOfProduct(product, view) {
@@ -109,8 +130,7 @@ export function useMyConsignItems() {
           kind: "form",
           key: `form-${f.id}`,
           // Đã xác nhận biên nhận, chờ nhập kho → thẻ hiện "Chờ lên sàn"
-          data:
-            g === G.SELLING ? { ...f, awaitingListing: true } : f,
+          data: g === G.SELLING ? { ...f, awaitingListing: true } : f,
           // mang đồ tới / xác nhận biên nhận. BE giữ INSPECTING cả khi đã có biên nhận →
           // dựa vào receiptId (danh sách chưa trả receiptId / receiptConfirmed — đã xin BE)
           needsAction:
@@ -118,20 +138,28 @@ export function useMyConsignItems() {
         });
     }
 
-    // Việc cần làm lên đầu (hàng hỏng chờ chọn → chờ cuối kỳ → … → đã kết thúc)
+    // Việc cần làm lên đầu (hàng hỏng chờ chọn → chờ cuối kỳ → … → đã kết thúc);
+    // cùng nhóm thì món GẦN HẠN chọn / đến lấy nhất lên trước
+    // Món chỉ đang CHỜ REHOME (vd chờ chốt giá ký gửi lại) xuống dưới món cần bạn làm (đến lấy hàng…)
     const sorted = (products.data?.content ?? [])
-      .map((p) => ({ p, view: getProductView(p) }))
+      .map((p) => {
+        const view = getProductView(p);
+        const act = NEEDS_ACTION_VIEWS.includes(view) || isAwaitingMyConfirm(p);
+        return { p, view, act };
+      })
       .sort(
         (a, b) =>
+          Number(b.act) - Number(a.act) ||
           PRODUCT_VIEW_ORDER.indexOf(a.view) -
-          PRODUCT_VIEW_ORDER.indexOf(b.view),
+            PRODUCT_VIEW_ORDER.indexOf(b.view) ||
+          deadlineOf(a.p, a.view) - deadlineOf(b.p, b.view),
       );
-    for (const { p, view } of sorted) {
+    for (const { p, view, act } of sorted) {
       out[stageOfProduct(p, view)].push({
         kind: "product",
         key: `product-${p.id}`,
         data: p,
-        needsAction: NEEDS_ACTION_VIEWS.includes(view) || isAwaitingMyConfirm(p),
+        needsAction: act,
       });
     }
     return out;
