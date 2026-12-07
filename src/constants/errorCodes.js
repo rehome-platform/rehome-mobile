@@ -6,6 +6,7 @@ export const ERROR_CODES = {
   SESSION_EXPIRED: "SESSION_EXPIRED", // app tự đặt: refresh bị BE từ chối (không tồn tại / hết hạn / thu hồi) → phải đăng nhập lại
   WRONG_PASSWORD: "WRONG_PASSWORD", // đổi mật khẩu: sai mật khẩu hiện tại
   NEW_PASSWORD_SAME_AS_OLD: "NEW_PASSWORD_SAME_AS_OLD", // đổi mật khẩu: mới trùng cũ
+  PASSWORD_NOT_SET: "PASSWORD_NOT_SET", // đổi mật khẩu: tài khoản Google chưa có mật khẩu → Tạo mật khẩu
   GOOGLE_ACCOUNT_CONFLICT: "GOOGLE_ACCOUNT_CONFLICT", // email đã gắn với tài khoản Google khác
   TOO_MANY_PENDING_FORMS: "TOO_MANY_PENDING_FORMS", // ký gửi: đã có 5 form chờ duyệt (API 15, 409)
   FORM_NOT_EDITABLE: "CONSIGNMENT_FORM_NOT_PENDING", // ký gửi: form không còn Chờ duyệt (API 18, 409) — tên mã BE thật

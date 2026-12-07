@@ -12,6 +12,7 @@ import { TextField } from "@/components/ui/TextField";
 import { PasswordChecklist } from "@/components/ui/PasswordChecklist";
 import { NoteBox } from "@/components/ui/NoteBox";
 import { ErrorBox } from "@/components/ui/ErrorBox";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { authApi } from "@/features/auth/api/authApi";
 import { changePasswordSchema } from "@/features/auth/schemas";
 import { useAuthStore } from "@/stores/authStore";
@@ -22,6 +23,10 @@ const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
 export default function ChangePasswordScreen() {
   const signOut = useAuthStore((s) => s.signOut);
   const [formError, setFormError] = useState(null);
+  // BE có hasPassword (B52) thì biết ngay; chưa có thì chờ lỗi PASSWORD_NOT_SET
+  const knownNoPassword = useAuthStore((s) => s.user?.hasPassword === false);
+  const [noPasswordError, setNoPassword] = useState(false);
+  const noPassword = knownNoPassword || noPasswordError;
 
   const {
     control,
@@ -55,7 +60,9 @@ export default function ChangePasswordScreen() {
         return setError("oldPassword", { message: e.message });
       if (e.code === ERROR_CODES.NEW_PASSWORD_SAME_AS_OLD)
         return setError("newPassword", { message: e.message });
-      setFormError(e.message); // PASSWORD_NOT_SET (tài khoản Google), mất mạng, lỗi khác
+      // Tài khoản Google chưa có mật khẩu → dẫn sang Tạo mật khẩu, không hiện lỗi thô
+      if (e.code === ERROR_CODES.PASSWORD_NOT_SET) return setNoPassword(true);
+      setFormError(e.message); // mất mạng, lỗi khác
     },
   });
 
@@ -63,6 +70,28 @@ export default function ChangePasswordScreen() {
     setFormError(null);
     change.mutate(values);
   });
+
+  if (noPassword) {
+    return (
+      <Screen
+        scroll
+        header={<AppHeader title="Đổi mật khẩu" onBack={goBack} />}
+        footer={
+          <Button
+            title="Tạo mật khẩu"
+            onPress={() => router.replace("/profile/create-password")}
+          />
+        }
+        contentStyle={styles.content}
+      >
+        <EmptyState
+          icon="logo-google"
+          title="Tài khoản đăng nhập bằng Google chưa có mật khẩu"
+          description="Bạn chưa cần mật khẩu để dùng ReHome. Muốn đăng nhập thêm bằng email + mật khẩu thì tạo mật khẩu bằng mã gửi qua email."
+        />
+      </Screen>
+    );
+  }
 
   return (
     <Screen

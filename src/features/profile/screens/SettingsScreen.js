@@ -5,11 +5,13 @@ import { spacing } from "@/theme";
 import { Screen } from "@/components/ui/Screen";
 import { AppHeader } from "@/components/ui/AppHeader";
 import { ListGroup, ListItem } from "@/components/ui/ListItem";
+import { useAuthStore } from "@/stores/authStore";
 
 const goBack = () =>
   router.canGoBack() ? router.back() : router.replace("/account");
 
 export default function SettingsScreen() {
+  const noPassword = useAuthStore((s) => s.user?.hasPassword === false);
   return (
     <Screen
       scroll
@@ -22,11 +24,22 @@ export default function SettingsScreen() {
           title="Hồ sơ cá nhân"
           onPress={() => router.push("/profile")}
         />
-        <ListItem
-          icon="lock-closed-outline"
-          title="Đổi mật khẩu"
-          onPress={() => router.push("/profile/change-password")}
-        />
+        {/* BE (B52) trả hasPassword ở /members/me: false = tài khoản Google chưa có mật khẩu.
+            Chưa có field → hiện Đổi mật khẩu; màn đó gặp PASSWORD_NOT_SET sẽ dẫn sang Tạo mật khẩu */}
+        {noPassword ? (
+          <ListItem
+            icon="key-outline"
+            title="Tạo mật khẩu"
+            description="Đăng nhập bằng email + mật khẩu ngoài Google"
+            onPress={() => router.push("/profile/create-password")}
+          />
+        ) : (
+          <ListItem
+            icon="lock-closed-outline"
+            title="Đổi mật khẩu"
+            onPress={() => router.push("/profile/change-password")}
+          />
+        )}
       </ListGroup>
 
       <ListGroup title="Khác">
