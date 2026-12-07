@@ -484,10 +484,16 @@ function endedInfo(p) {
       return {
         icon: "alert-circle-outline",
         tone: tones.warning,
-        title: "Món hàng thành vô thừa nhận",
+        title:
+          dc?.choice === DEGRADED_CHOICE.UNCLAIMED && dc.paidAmount > 0
+            ? "ReHome đã đền 100% cho món hỏng"
+            : "Món hàng thành vô thừa nhận",
+        // Ca hỏng quá hạn: có paidAmount = BE đã đền 100% (B51); chưa có thì không khẳng định tiền
         body:
           dc?.choice === DEGRADED_CHOICE.UNCLAIMED
-            ? "Quá hạn chọn cách đền cho món bị hỏng mà ReHome chưa nhận được phản hồi, nên món thành vô thừa nhận và không được đền."
+            ? dc.paidAmount > 0
+              ? `Quá hạn chọn cách đền cho món bị hỏng, nên ReHome đã đền 100% (${formatVnd(dc.paidAmount)}) vào ví của bạn. Món hàng thuộc về ReHome.`
+              : "Quá hạn chọn cách đền cho món bị hỏng, nên món hàng thuộc về ReHome."
             : "Quá hạn xử lý mà ReHome chưa nhận được phản hồi, nên bạn không còn quyền sở hữu món này. ReHome chuyển món cho tổ chức từ thiện đối tác và không bồi hoàn.",
       };
     case PRODUCT_STATUS.DESTROYED:

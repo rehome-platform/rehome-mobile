@@ -113,6 +113,8 @@ export default function DegradedCaseScreen() {
   const full = degradedAmount(c, true);
   const partial = degradedAmount(c, false);
   const amount = choice === C.FULL_COMPENSATION ? full : partial;
+  // Quá hạn mà BE đã cộng tiền (B51) → hiện "đã đền 100%" + nút Xem ví
+  const autoPaid = c.choice === C.UNCLAIMED && c.paidAmount > 0;
   const left = c.decisionDeadline
     ? Math.max(0, daysLeft(c.decisionDeadline))
     : null;
@@ -149,7 +151,7 @@ export default function DegradedCaseScreen() {
         onPress={confirm}
       />
     );
-  } else if (c.choice === C.UNCLAIMED) {
+  } else if (c.choice === C.UNCLAIMED && !autoPaid) {
     footer = (
       <Button
         title="Về Hàng ký gửi"
@@ -188,7 +190,8 @@ export default function DegradedCaseScreen() {
   }
 
   return (
-    <Screen onRefresh={refreshActive}
+    <Screen
+      onRefresh={refreshActive}
       scroll
       header={header}
       footer={footer}
@@ -254,25 +257,45 @@ export default function DegradedCaseScreen() {
               <Text style={styles.strong}>
                 Nếu bạn không chọn trước {fmt(c.decisionDeadline)}
               </Text>
-              {/* BE 11/11: quá hạn → tự gán UNCLAIMED (vô thừa nhận), không đền */}
+              {/* Chốt 07/12 (B51): quá hạn → ReHome đền 100%, món thuộc ReHome */}
               <Text style={styles.text}>
-                Món chuyển sang <Text style={styles.strong}>vô thừa nhận</Text>:
-                bạn mất quyền sở hữu và{" "}
-                <Text style={styles.strong}>không được đền</Text>. ReHome sẽ
-                nhắc bạn trước khi hết hạn.
+                ReHome tự đền <Text style={styles.strong}>100%</Text> (
+                {formatVnd(full)}) vào ví và món thuộc về ReHome. ReHome sẽ nhắc
+                bạn mỗi tuần trước khi hết hạn.
               </Text>
             </View>
           ) : null}
         </>
       ) : c.choice === C.UNCLAIMED ? (
-        <View style={[styles.box, styles.boxStrong, styles.boxSoft]}>
-          <Text style={styles.boxTitle}>Quá hạn — hàng vô thừa nhận</Text>
-          <Text style={styles.text}>
-            Bạn không chọn cách xử lý
-            {c.decisionDeadline ? ` trước ${fmt(c.decisionDeadline)}` : ""}, nên
-            hệ thống tự chuyển món sang vô thừa nhận. Bạn không còn quyền sở hữu
-            và không được đền.
+        // Có paidAmount = BE đã đền 100% khi quá hạn (B51); chưa có = bản BE cũ, quá hạn không đền
+        <View
+          style={[
+            styles.box,
+            styles.boxStrong,
+            autoPaid ? null : styles.boxSoft,
+          ]}
+        >
+          <Text style={styles.boxTitle}>
+            {autoPaid
+              ? "Quá hạn — ReHome đã đền 100%"
+              : "Quá hạn — hàng vô thừa nhận"}
           </Text>
+          {autoPaid ? (
+            <Text style={styles.text}>
+              Bạn không chọn cách xử lý
+              {c.decisionDeadline ? ` trước ${fmt(c.decisionDeadline)}` : ""},
+              nên ReHome đã cộng{" "}
+              <Text style={styles.strong}>{formatVnd(c.paidAmount)}</Text> vào
+              ví của bạn. Món hàng thuộc về ReHome.
+            </Text>
+          ) : (
+            <Text style={styles.text}>
+              Bạn không chọn cách xử lý
+              {c.decisionDeadline ? ` trước ${fmt(c.decisionDeadline)}` : ""},
+              nên hệ thống tự chuyển món sang vô thừa nhận. Bạn không còn quyền
+              sở hữu món này.
+            </Text>
+          )}
         </View>
       ) : (
         <View style={[styles.box, styles.boxStrong]}>
