@@ -59,6 +59,18 @@ export const DEGRADED_CHOICE_LABEL = {
   PARTIAL_WITH_ITEM_BACK: "Nhận lại hàng kèm đền một phần",
   UNCLAIMED: "Quá hạn — hàng vô thừa nhận",
 };
+// Nguồn gốc ca hỏng (BE eae05e4 DegradedItemCaseSource) — quyết định câu chữ và cách tính tiền đền
+export const DEGRADED_SOURCE = {
+  RETURN_SHIPPING: "RETURN_SHIPPING", // hỏng khi người mua trả hàng về
+  STORAGE: "STORAGE", // hỏng khi ReHome bảo quản (món đang bán)
+};
+// Vì sao món thành vô thừa nhận (BE UnclaimedReason) — để thẻ kết thúc ở chi tiết sản phẩm nói đúng
+export const UNCLAIMED_REASON = {
+  END_OF_TERM: "END_OF_TERM",
+  DEGRADED_NO_DECISION: "DEGRADED_NO_DECISION", // quá hạn chọn cách đền → ReHome đã đền 100% (B51)
+  DEGRADED_NOT_PICKED_UP: "DEGRADED_NOT_PICKED_UP", // chọn đền một phần + nhận lại nhưng không đến lấy
+  INVALID_RETURN_NOT_COLLECTED: "INVALID_RETURN_NOT_COLLECTED",
+};
 // [CHỜ BE câu 12] bảng DegradedItemCase chưa có cột status — chỉ mock dùng
 export const DEGRADED_STATUS = {
   PENDING_DECISION: "PENDING_DECISION",

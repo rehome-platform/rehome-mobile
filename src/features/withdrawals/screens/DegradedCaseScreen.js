@@ -26,6 +26,7 @@ import { showToast } from "@/utils/toast";
 import { daysLeft, formatRate } from "@/utils/consignment";
 import {
   DEGRADED_CHOICE as C,
+  DEGRADED_SOURCE,
   DEGRADED_CHOICE_LABEL,
   DEGRADED_STATUS as S,
 } from "@/constants/withdrawal";
@@ -127,6 +128,16 @@ export default function DegradedCaseScreen() {
   // Quá hạn mà BE đã cộng tiền (B51) → hiện "đã đền 100%" + nút Xem ví
   const autoPaid = c.choice === C.UNCLAIMED && c.paidAmount > 0;
   const pickedUp = !!c.pickedUpAt;
+  // BE eae05e4 có source; dữ liệu cũ thiếu thì có lý do trả hàng của người mua = hỏng khi trả về
+  const isReturn = c.source
+    ? c.source === DEGRADED_SOURCE.RETURN_SHIPPING
+    : !!c.reason;
+  // Chọn nhận lại mà quá pickupDeadline chưa đến lấy → BE chuyển món thành vô thừa nhận (tiền đền giữ nguyên)
+  const pickupExpired =
+    c.choice === C.PARTIAL_WITH_ITEM_BACK &&
+    !pickedUp &&
+    !!c.pickupDeadline &&
+    dayjs().isAfter(c.pickupDeadline);
   // Mô tả của moderator có thể thiếu dấu câu cuối → thêm "." để không dính vào câu sau
   const description = c.description?.trim()
     ? c.description.trim().replace(/([^.!?…])$/, "$1.")
@@ -175,7 +186,11 @@ export default function DegradedCaseScreen() {
         onPress={() => router.replace("/consign")}
       />
     );
-  } else if (c.choice === C.PARTIAL_WITH_ITEM_BACK && !pickedUp) {
+  } else if (
+    c.choice === C.PARTIAL_WITH_ITEM_BACK &&
+    !pickedUp &&
+    !pickupExpired
+  ) {
     footer = (
       <View style={styles.footerCol}>
         <View style={styles.footerRow}>
@@ -225,12 +240,12 @@ export default function DegradedCaseScreen() {
       <View style={[styles.box, styles.boxStrong, styles.boxSoft]}>
         {/* BE 11/11: ca mở từ hàng bị trả về (có reason của người mua) HOẶC địa điểm ký gửi mở trực tiếp lúc kiểm hàng */}
         <Text style={styles.boxTitle}>
-          {c.reason
+          {isReturn
             ? "Món bị hỏng khi vận chuyển về địa điểm ký gửi"
             : "Món bị xuống cấp trong thời gian ReHome giữ hàng"}
         </Text>
         <Text style={styles.text}>
-          {c.reason
+          {isReturn
             ? "Người mua đã trả món này và ReHome đã nhận lại"
             : "ReHome phát hiện khi kiểm tra hàng tại địa điểm ký gửi"}
           {c.receivedAt ? ` ngày ${dayjs(c.receivedAt).format("DD/MM")}` : ""}.
@@ -241,7 +256,7 @@ export default function DegradedCaseScreen() {
         <PhotoThumbs urls={c.damagePhotoUrls} />
         {c.damagePhotoUrls?.length ? (
           <Text style={styles.caption}>
-            {c.reason
+            {isReturn
               ? "Ảnh ReHome chụp khi nhận hàng trả về"
               : "Ảnh ReHome chụp khi kiểm hàng"}
           </Text>
@@ -253,7 +268,7 @@ export default function DegradedCaseScreen() {
           <View style={styles.gapXs}>
             <Text style={styles.heading}>Bạn muốn ReHome xử lý thế nào?</Text>
             <Text style={styles.muted}>
-              {c.reason
+              {isReturn
                 ? "ReHome đền vì lỗi nằm ở khâu vận chuyển do ReHome sắp xếp."
                 : "ReHome đền vì món hỏng trong lúc ReHome bảo quản."}
             </Text>
@@ -344,7 +359,18 @@ export default function DegradedCaseScreen() {
               Hệ thống tự chọn vì quá hạn mà bạn chưa chọn.
             </Text>
           ) : null}
-          {c.choice === C.PARTIAL_WITH_ITEM_BACK && pickedUp ? (
+          {pickupExpired ? (
+            <Text style={styles.text}>
+              Bạn chưa đến{" "}
+              <Text style={styles.strong}>
+                {c.warehouseName ?? "địa điểm ký gửi"}
+              </Text>{" "}
+              nhận lại món trước{" "}
+              <Text style={styles.strong}>{fmt(c.pickupDeadline)}</Text>, nên
+              món hàng thuộc về ReHome. Khoản đền bạn đã nhận vẫn được giữ
+              nguyên.
+            </Text>
+          ) : c.choice === C.PARTIAL_WITH_ITEM_BACK && pickedUp ? (
             <View style={styles.doneRow}>
               <Ionicons
                 name="checkmark-circle"
