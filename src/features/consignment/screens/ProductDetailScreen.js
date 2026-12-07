@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { useEffect, useRef } from "react";
 import { RemoteImage } from "@/components/ui/RemoteImage";
 import { ClothingIcon } from "@/components/ui/ClothingIcon";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
@@ -60,12 +61,26 @@ import { ProductBadge } from "@/features/consignment/components/ProductBadge";
 import { PayoutBreakdown } from "@/features/consignment/components/PayoutBreakdown";
 import { TermProgress } from "@/features/consignment/components/TermProgress";
 import { PickupInfo } from "@/features/consignment/components/PickupInfo";
+import { CounterCheck } from "@/features/consignment/components/CounterCheck";
 import { freeWindowOf } from "@/features/withdrawals/utils/withdrawalRules";
 import { MessageWarehouseButton } from "@/features/chat/components/MessageWarehouseButton";
+import { useOpenConversation } from "@/features/chat/hooks/useChat";
+import { CONVERSATION_TYPE } from "@/constants/chat";
+import { showToast } from "@/utils/toast";
 import { usePhotoViewer } from "@/components/ui/PhotoViewer";
 
 const goBack = () =>
   router.canGoBack() ? router.back() : router.replace("/consign");
+const PICKUP_POLL_MS = 10000;
+// Đã được duyệt / đã chọn nhận lại, đang chờ Member đến quầy (chưa duyệt rút hàng thì chưa cần hỏi nhanh)
+const isAwaitingPickup = (p) => {
+  const view = getProductView(p);
+  return (
+    view === PRODUCT_VIEW.PICKUP ||
+    (view === PRODUCT_VIEW.WITHDRAWING &&
+      p.withdrawalStatus === WITHDRAWAL_STATUS.PENDING_PICKUP)
+  );
+};
 const fmtDate = (d) => dayjs(d).format("DD/MM/YYYY");
 const fmtShort = (d) => dayjs(d).format("DD/MM");
 
@@ -536,14 +551,37 @@ function endedInfo(p) {
 
 function EndedCard({ product }) {
   const info = endedInfo(product);
+  const { open, isOpening } = useOpenConversation();
+  // Đã nhận lại: không có bước Member xác nhận trên app → cho báo sai sót ngay (nhận nhầm món, không phải mình nhận)
+  const canReport =
+    product.status === PRODUCT_STATUS.WITHDRAWN && !!product.warehouseId;
+  const report = () =>
+    open({
+      type: CONVERSATION_TYPE.MEMBER_WAREHOUSE,
+      counterpartId: product.warehouseId,
+      draft: `Mình cần báo sai sót khi nhận lại món ${product.name} (SKU ${product.id}): `,
+      from: `/my-products/${product.id}`,
+    });
   return (
     <View style={styles.endedCard}>
       <View style={[styles.endedIcon, { backgroundColor: info.tone.bg }]}>
         <Ionicons name={info.icon} size={22} color={info.tone.fg} />
       </View>
-      <View style={styles.flex}>
+      <View style={[styles.flex, styles.endedBody]}>
         <Text style={styles.boxTitle}>{info.title}</Text>
         <Text style={styles.muted}>{info.body}</Text>
+        {canReport ? (
+          <Text style={styles.caption}>
+            Nhận sai món hoặc không phải bạn nhận?{" "}
+            <Text
+              style={styles.reportLink}
+              onPress={isOpening ? undefined : report}
+              accessibilityRole="link"
+            >
+              {isOpening ? "Đang mở…" : "Báo ReHome"}
+            </Text>
+          </Text>
+        ) : null}
       </View>
     </View>
   );
@@ -726,7 +764,25 @@ export default function ProductDetailScreen() {
     queryKey: consignKeys.product(id),
     queryFn: () => consignmentApi.getProduct(id),
     enabled: status === "authenticated",
+    // Đang chờ đến lấy hàng: Moderator bàn giao xong là BE đổi trạng thái ngay (không gửi thông báo)
+    // → tự tải lại để Member đứng ở quầy thấy món chuyển sang "Đã nhận lại"
+    refetchInterval: (q) =>
+      q.state.data && isAwaitingPickup(q.state.data) ? PICKUP_POLL_MS : false,
   });
+  // Từ "chờ lấy" sang "đã kết thúc" trong lúc đang mở màn = vừa bàn giao xong → báo ngay
+  const wasPickup = useRef(false);
+  const data = query.data;
+  useEffect(() => {
+    if (!data) return;
+    const pickup = isAwaitingPickup(data);
+    if (
+      wasPickup.current &&
+      !pickup &&
+      getProductView(data) === PRODUCT_VIEW.ENDED
+    )
+      showToast("ReHome đã ghi nhận bạn nhận lại hàng");
+    wasPickup.current = pickup;
+  }, [data]);
 
   if (status !== "authenticated") return <Redirect href="/login" />;
 
@@ -815,7 +871,12 @@ export default function ProductDetailScreen() {
         {view === PRODUCT_VIEW.AWAITING_DECISION ? (
           <AwaitingBody product={product} />
         ) : null}
-        {view === PRODUCT_VIEW.PICKUP ? <PickupInfo product={product} /> : null}
+        {view === PRODUCT_VIEW.PICKUP ? (
+          <>
+            <PickupInfo product={product} hideCodeButton />
+            <CounterCheck sku={product.id} />
+          </>
+        ) : null}
         {view === PRODUCT_VIEW.DEGRADED_DECISION ? (
           <View style={styles.attention}>
             <Text style={styles.boxTitle}>
@@ -845,16 +906,19 @@ export default function ProductDetailScreen() {
             </Text>
           </View>
         ) : view === PRODUCT_VIEW.WITHDRAWING ? (
-          <View style={styles.attention}>
-            <Text style={styles.boxTitle}>Chờ bạn đến địa điểm lấy hàng</Text>
-            <Text style={styles.body}>
-              Sản phẩm đã gỡ khỏi sàn. Đến {product.warehouseName}
-              {product.withdrawalPickupDeadline
-                ? ` trước ${fmtDate(product.withdrawalPickupDeadline)}`
-                : ""}
-              , đọc mã Member tại quầy để nhận lại hàng.
-            </Text>
-          </View>
+          <>
+            <View style={styles.attention}>
+              <Text style={styles.boxTitle}>Chờ bạn đến địa điểm lấy hàng</Text>
+              <Text style={styles.body}>
+                Sản phẩm đã gỡ khỏi sàn. Đến {product.warehouseName}
+                {product.withdrawalPickupDeadline
+                  ? ` trước ${fmtDate(product.withdrawalPickupDeadline)}`
+                  : ""}{" "}
+                và làm theo các bước ở quầy bên dưới để nhận lại hàng.
+              </Text>
+            </View>
+            <CounterCheck sku={product.id} />
+          </>
         ) : null}
 
         {view === PRODUCT_VIEW.REPRICING ? (
@@ -929,6 +993,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.neutral,
   },
   thumbEmpty: { alignItems: "center", justifyContent: "center" },
+  endedBody: { gap: spacing.xs },
+  reportLink: {
+    fontFamily: fonts.semibold,
+    color: colors.accent,
+    textDecorationLine: "underline",
+  },
   endedCard: {
     flexDirection: "row",
     gap: spacing.md,

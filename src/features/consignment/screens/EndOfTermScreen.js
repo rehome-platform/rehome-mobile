@@ -32,6 +32,7 @@ import { consignmentApi } from "@/features/consignment/api/consignmentApi";
 import { consignKeys } from "@/features/consignment/api/queryKeys";
 import { DONATE_ENABLED } from "@/features/consignment/api/donateApi";
 import { PickupInfo } from "@/features/consignment/components/PickupInfo";
+import { CounterCheck } from "@/features/consignment/components/CounterCheck";
 
 const { TAKE_BACK, RE_CONSIGN } = END_OF_TERM_DECISION;
 const goBack = () =>
@@ -138,20 +139,9 @@ export default function EndOfTermScreen() {
             <Text style={styles.caption}>SKU {product.id}</Text>
           </View>
         </View>
-        <PickupInfo product={product} />
-        <View style={styles.steps}>
-          <Text style={styles.sectionTitle}>Ở QUẦY</Text>
-          {[
-            "Đến điểm ký gửi trong giờ mở cửa",
-            "Đưa mã Member (QR) hoặc đọc số điện thoại cho nhân viên",
-            "Kiểm tra món rồi nhận hàng, xong món chuyển sang tab Kết thúc",
-          ].map((t, i) => (
-            <View key={t} style={styles.step}>
-              <Text style={styles.stepNum}>{i + 1}</Text>
-              <Text style={[styles.body, styles.flex]}>{t}</Text>
-            </View>
-          ))}
-        </View>
+        <PickupInfo product={product} hideCodeButton />
+        {/* 3 bước ở quầy: mã Member (QR) → đối chiếu mã hàng trên tem → kiểm tra rồi mới nhận */}
+        <CounterCheck sku={product.id} />
       </Screen>
     );
   }
@@ -377,20 +367,6 @@ const styles = StyleSheet.create({
     ...textStyles.body,
     color: colors.textSecondary,
     textAlign: "center",
-  },
-  steps: { gap: spacing.sm },
-  step: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
-  stepNum: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    overflow: "hidden",
-    textAlign: "center",
-    ...textStyles.caption,
-    lineHeight: 22,
-    fontFamily: fonts.semibold,
-    color: colors.onPrimary,
-    backgroundColor: colors.primary,
   },
   thumb: {
     width: 56,

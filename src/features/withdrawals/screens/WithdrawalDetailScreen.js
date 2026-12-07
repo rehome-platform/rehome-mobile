@@ -29,6 +29,11 @@ import {
 import { withdrawalApi } from "../api/withdrawalApi";
 import { DONATE_ENABLED } from "@/features/consignment/api/donateApi";
 import { useWithdrawal, useWithdrawalMutation } from "../hooks/useWithdrawals";
+import { useEffect, useRef } from "react";
+import { CounterCheck } from "@/features/consignment/components/CounterCheck";
+import { useOpenConversation } from "@/features/chat/hooks/useChat";
+import { CONVERSATION_TYPE } from "@/constants/chat";
+import { warehouseApi } from "@/features/warehouses/api/warehouseApi";
 
 const goBack = () =>
   router.canGoBack() ? router.back() : router.replace("/consign");
@@ -122,8 +127,30 @@ export default function WithdrawalDetailScreen() {
   const isAuthed = useAuthStore((s) => s.status === "authenticated");
   const query = useWithdrawal(id);
   const w = query.data;
+  const { open, isOpening } = useOpenConversation();
+  // Đang chờ lấy → BE đổi COMPLETED ngay khi Moderator bàn giao (hook tự hỏi lại) → báo cho Member đang đứng ở quầy
+  const prevStatus = useRef(null);
+  useEffect(() => {
+    if (!w) return;
+    if (prevStatus.current === W.PENDING_PICKUP && w.status === W.COMPLETED)
+      showToast("ReHome đã ghi nhận bạn nhận lại hàng");
+    prevStatus.current = w.status;
+  }, [w]);
 
   if (!isAuthed) return <Redirect href="/login" />;
+
+  // Báo sai sót sau khi nhận: chi tiết rút hàng không có warehouseId → tra theo tên (như địa chỉ kho)
+  const report = async () => {
+    const list = await warehouseApi.getWarehouses().catch(() => []);
+    const wh = list.find((x) => x.name === w.warehouseName);
+    if (!wh) return showToast("Chưa mở được hộp thư, bạn thử lại sau");
+    open({
+      type: CONVERSATION_TYPE.MEMBER_WAREHOUSE,
+      counterpartId: wh.id,
+      draft: `Mình cần báo sai sót khi nhận lại món ${w.productName} (SKU ${w.productId}): `,
+      from: `/withdrawals/${id}`,
+    });
+  };
 
   const header = <AppHeader title="Yêu cầu rút hàng" onBack={goBack} />;
   if (query.isPending) {
@@ -176,13 +203,8 @@ export default function WithdrawalDetailScreen() {
       />
     );
   } else if (w.status === W.PENDING_PICKUP) {
-    // "Huỷ yêu cầu" ẩn — chưa có API (PHASE5_GUIDE 0.4 #6)
-    footer = (
-      <Button
-        title="Mã Member của tôi"
-        onPress={() => router.push("/profile/member-code")}
-      />
-    );
+    // "Huỷ yêu cầu" ẩn — chưa có API (PHASE5_GUIDE 0.4 #6). Mã Member đã hiện ngay trong khối "Ở quầy"
+    footer = null;
   } else if (w.status === W.COMPLETED) {
     footer = (
       <Button
@@ -215,7 +237,8 @@ export default function WithdrawalDetailScreen() {
   }
 
   return (
-    <Screen onRefresh={refreshActive}
+    <Screen
+      onRefresh={refreshActive}
       scroll
       header={header}
       footer={footer}
@@ -323,12 +346,31 @@ export default function WithdrawalDetailScreen() {
         </View>
       ) : null}
 
+      {/* Chưa trả phí thì quầy chưa bàn giao (BE chặn) → chỉ hiện các bước ở quầy khi đã sẵn sàng nhận */}
+      {w.status === W.PENDING_PICKUP && !unpaid ? (
+        <CounterCheck sku={w.productId} />
+      ) : null}
+
       {w.status === W.COMPLETED ? (
         <View style={styles.box}>
           <Text style={styles.boxTitle}>Đã bàn giao</Text>
           <Text style={styles.text}>
-            Bạn đã nhận lại hàng tại {w.warehouseName}. Biên nhận ký gửi kết
-            thúc.
+            Bạn đã nhận lại hàng tại {w.warehouseName}
+            {w.completedAt
+              ? ` lúc ${dayjs(w.completedAt).format("HH:mm DD/MM/YYYY")}`
+              : ""}
+            . Biên nhận ký gửi kết thúc.
+          </Text>
+          {/* Không có bước Member xác nhận trên app → báo sai sót ngay nếu nhận nhầm món / không phải mình nhận */}
+          <Text style={styles.caption}>
+            Nhận sai món hoặc không phải bạn nhận?{" "}
+            <Text
+              style={styles.link}
+              accessibilityRole="link"
+              onPress={isOpening ? undefined : report}
+            >
+              {isOpening ? "Đang mở…" : "Báo ReHome"}
+            </Text>
           </Text>
         </View>
       ) : null}
@@ -374,8 +416,6 @@ export default function WithdrawalDetailScreen() {
             </Text>
           ) : null}
           <Text style={styles.text}>
-            Đến quầy <Text style={styles.strong}>đọc mã Member</Text> để
-            Moderator đối chiếu rồi bàn giao.{" "}
             <Text style={styles.strong}>Quá hạn không đến</Text> thì yêu cầu tự
             huỷ, sản phẩm đăng bán lại và kỳ ký gửi tiếp tục như cũ
             {w.feeCharged > 0 ? " — phí đã trả không được hoàn." : "."}
