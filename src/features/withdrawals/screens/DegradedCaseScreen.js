@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import dayjs from "dayjs";
+import { Ionicons } from "@expo/vector-icons";
 import { colors, fonts, radius, spacing, textStyles } from "@/theme";
 import { MOCK } from "@/config/env";
 import { Screen } from "@/components/ui/Screen";
@@ -81,6 +82,16 @@ export default function DegradedCaseScreen() {
   );
   const expire = useDegradedMutation(() => degradedApi.mockExpireDecision(id));
 
+  // Quầy vừa bàn giao (pickedUpAt từ null → có) → báo ngay
+  const wasWaiting = useRef(false);
+  const waiting =
+    c?.choice === C.PARTIAL_WITH_ITEM_BACK && c != null && !c.pickedUpAt;
+  useEffect(() => {
+    if (wasWaiting.current && c?.pickedUpAt)
+      showToast("ReHome đã ghi nhận bạn nhận lại hàng");
+    wasWaiting.current = waiting;
+  }, [waiting, c?.pickedUpAt]);
+
   if (!isAuthed) return <Redirect href="/login" />;
 
   const header = <AppHeader title="Hàng của bạn bị hỏng" onBack={goBack} />;
@@ -115,6 +126,11 @@ export default function DegradedCaseScreen() {
   const amount = choice === C.FULL_COMPENSATION ? full : partial;
   // Quá hạn mà BE đã cộng tiền (B51) → hiện "đã đền 100%" + nút Xem ví
   const autoPaid = c.choice === C.UNCLAIMED && c.paidAmount > 0;
+  const pickedUp = !!c.pickedUpAt;
+  // Mô tả của moderator có thể thiếu dấu câu cuối → thêm "." để không dính vào câu sau
+  const description = c.description?.trim()
+    ? c.description.trim().replace(/([^.!?…])$/, "$1.")
+    : "";
   const left = c.decisionDeadline
     ? Math.max(0, daysLeft(c.decisionDeadline))
     : null;
@@ -159,7 +175,7 @@ export default function DegradedCaseScreen() {
         onPress={() => router.replace("/consign")}
       />
     );
-  } else if (c.choice === C.PARTIAL_WITH_ITEM_BACK) {
+  } else if (c.choice === C.PARTIAL_WITH_ITEM_BACK && !pickedUp) {
     footer = (
       <View style={styles.footerCol}>
         <View style={styles.footerRow}>
@@ -217,14 +233,18 @@ export default function DegradedCaseScreen() {
           {c.reason
             ? "Người mua đã trả món này và ReHome đã nhận lại"
             : "ReHome phát hiện khi kiểm tra hàng tại địa điểm ký gửi"}
-          {c.receivedAt ? ` ngày ${dayjs(c.receivedAt).format("DD/MM")}` : ""}.{" "}
-          {c.description}{" "}
+          {c.receivedAt ? ` ngày ${dayjs(c.receivedAt).format("DD/MM")}` : ""}.
+          {description ? ` ${description}` : ""}{" "}
           <Text style={styles.strong}>Không phải lỗi của bạn</Text>, và lần này
           không tính vào lịch sử ký gửi.
         </Text>
         <PhotoThumbs urls={c.damagePhotoUrls} />
         {c.damagePhotoUrls?.length ? (
-          <Text style={styles.caption}>Ảnh ReHome chụp khi nhận lại</Text>
+          <Text style={styles.caption}>
+            {c.reason
+              ? "Ảnh ReHome chụp khi nhận hàng trả về"
+              : "Ảnh ReHome chụp khi kiểm hàng"}
+          </Text>
         ) : null}
       </View>
 
@@ -233,7 +253,9 @@ export default function DegradedCaseScreen() {
           <View style={styles.gapXs}>
             <Text style={styles.heading}>Bạn muốn ReHome xử lý thế nào?</Text>
             <Text style={styles.muted}>
-              ReHome đền vì lỗi nằm ở khâu vận chuyển do ReHome sắp xếp.
+              {c.reason
+                ? "ReHome đền vì lỗi nằm ở khâu vận chuyển do ReHome sắp xếp."
+                : "ReHome đền vì món hỏng trong lúc ReHome bảo quản."}
             </Text>
           </View>
           <OptionCard
@@ -322,12 +344,38 @@ export default function DegradedCaseScreen() {
               Hệ thống tự chọn vì quá hạn mà bạn chưa chọn.
             </Text>
           ) : null}
-          {c.choice === C.PARTIAL_WITH_ITEM_BACK ? (
+          {c.choice === C.PARTIAL_WITH_ITEM_BACK && pickedUp ? (
+            <View style={styles.doneRow}>
+              <Ionicons
+                name="checkmark-circle"
+                size={20}
+                color={colors.primary}
+              />
+              <Text style={[styles.text, styles.flex]}>
+                Bạn đã nhận lại hàng
+                {c.warehouseName ? ` tại ${c.warehouseName}` : ""} lúc{" "}
+                <Text style={styles.strong}>
+                  {dayjs(c.pickedUpAt).format("DD/MM HH:mm")}
+                </Text>
+                .
+              </Text>
+            </View>
+          ) : c.choice === C.PARTIAL_WITH_ITEM_BACK ? (
             <>
+              {/* BE chưa có hạn đến lấy riêng cho ca hỏng (pickupDeadline = null) → chỉ hiện khi có */}
               <Text style={styles.text}>
-                Đến <Text style={styles.strong}>{c.warehouseName}</Text> trước{" "}
-                <Text style={styles.strong}>{fmt(c.pickupDeadline)}</Text>, đọc
-                mã Member tại quầy để nhận lại hàng.
+                Đến{" "}
+                <Text style={styles.strong}>
+                  {c.warehouseName ?? "địa điểm ký gửi"}
+                </Text>
+                {c.pickupDeadline ? (
+                  <>
+                    {" "}
+                    trước{" "}
+                    <Text style={styles.strong}>{fmt(c.pickupDeadline)}</Text>
+                  </>
+                ) : null}
+                , đọc mã Member tại quầy để nhận lại hàng.
               </Text>
               {c.warehouseAddress ? (
                 <>
@@ -459,6 +507,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.input,
   },
   footerRow: { flexDirection: "row", gap: spacing.md },
+  doneRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
   footerCol: { gap: spacing.xs },
   mock: { gap: spacing.xs, alignItems: "flex-start" },
 });

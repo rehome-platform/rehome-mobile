@@ -1,14 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { DEGRADED_STATUS } from "@/constants/withdrawal";
+import { DEGRADED_CHOICE, DEGRADED_STATUS } from "@/constants/withdrawal";
 import { degradedApi } from "../api/degradedApi";
 import { withdrawalKeys } from "../api/queryKeys";
 
-// KG-16
+const PICKUP_POLL_MS = 10000;
+
+// KG-16. Đang chờ đến lấy món (đền một phần) → hỏi lại 10 giây/lần để thấy ngay khi quầy bàn giao
 export function useDegradedCase(id) {
   return useQuery({
     queryKey: withdrawalKeys.degraded(id),
     queryFn: () => degradedApi.getDegradedCase(id),
     enabled: !!id,
+    refetchInterval: (q) => {
+      const c = q.state.data;
+      return c?.choice === DEGRADED_CHOICE.PARTIAL_WITH_ITEM_BACK &&
+        !c.pickedUpAt
+        ? PICKUP_POLL_MS
+        : false;
+    },
   });
 }
 
