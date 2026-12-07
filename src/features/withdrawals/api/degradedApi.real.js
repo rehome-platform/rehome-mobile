@@ -18,10 +18,9 @@ const toCase = (c, rate) => ({
 });
 
 // Tỷ lệ đền khi nhận lại hàng nằm trên biên nhận của món: sản phẩm (receiptId) → biên nhận
-async function compensationRateOf(productId) {
+async function compensationRateOf(product) {
   try {
-    const product = await consignmentApi.getProduct(productId);
-    if (!product.receiptId) return null;
+    if (!product?.receiptId) return null;
     const receipt = await consignmentApi.getReceipt(product.receiptId);
     return receipt.degradedCompensationRate ?? null;
   } catch {
@@ -29,14 +28,21 @@ async function compensationRateOf(productId) {
   }
 }
 
-// API 94. BE đã trả tỷ lệ đền; chỉ khi thiếu (dữ liệu cũ) mới đọc từ biên nhận của món
+// API 94. Chi tiết ca không có điểm ký gửi → lấy tên từ sản phẩm của mình (/products/mine/{id}).
+// BE đã trả tỷ lệ đền; chỉ khi thiếu (dữ liệu cũ) mới đọc từ biên nhận của món
 export async function getDegradedCase(id) {
   const c = unwrap(await api.get(`/degraded-item-cases/${id}`));
+  const product = await consignmentApi
+    .getProduct(c.productId)
+    .catch(() => null);
   const rate =
     c.degradedCompensationRate == null
-      ? await compensationRateOf(c.productId)
+      ? await compensationRateOf(product)
       : null;
-  return toCase(c, rate);
+  return {
+    ...toCase(c, rate),
+    warehouseName: c.warehouseName ?? product?.warehouseName ?? null,
+  };
 }
 
 // Các ca của mình (dải nhắc tab Ký gửi). BE trả mảng, lọc ?status=PENDING_DECISION
