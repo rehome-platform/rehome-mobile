@@ -98,7 +98,9 @@ export default function ReconsignScreen() {
     queryClient.invalidateQueries({ queryKey: consignKeys.product(id) });
     queryClient.invalidateQueries({ queryKey: consignKeys.products() });
     if (receiptId)
-      queryClient.invalidateQueries({ queryKey: consignKeys.receipt(receiptId) });
+      queryClient.invalidateQueries({
+        queryKey: consignKeys.receipt(receiptId),
+      });
   };
 
   // Đề xuất không còn hiệu lực (quá hạn / ReHome vừa đổi) → đóng hộp, tải lại, báo
@@ -181,8 +183,8 @@ export default function ReconsignScreen() {
             title="Đã chuyển sang nhận lại hàng"
             description={
               expired
-                ? "Quá hạn xác nhận biên nhận mới nên món chuyển sang nhận lại hàng miễn phí."
-                : "Bạn đã không đồng ý giá ký gửi lại nên món chuyển sang nhận lại hàng miễn phí."
+                ? "Quá hạn xác nhận biên nhận mới nên món chuyển sang nhận lại hàng."
+                : "Bạn đã không đồng ý giá ký gửi lại nên món chuyển sang nhận lại hàng."
             }
           >
             <Button
@@ -381,7 +383,9 @@ export default function ReconsignScreen() {
             ) : null}
             {/* Ghi chú của đề xuất đầu: ReHome phản hồi rồi thì không hiện nữa */}
             {r?.moderatorNote && !decision.moderatorResponse ? (
-              <Text style={styles.muted}>Ghi chú ReHome: {r.moderatorNote}</Text>
+              <Text style={styles.muted}>
+                Ghi chú ReHome: {r.moderatorNote}
+              </Text>
             ) : null}
             <Text style={styles.body}>
               {negotiation && decision.proposalDeadline ? (
@@ -390,7 +394,7 @@ export default function ReconsignScreen() {
                   <Text style={styles.bold}>
                     {fmtDeadline(decision.proposalDeadline)}
                   </Text>
-                  . Quá hạn thì món chuyển sang nhận lại hàng miễn phí.
+                  . Quá hạn thì món chuyển sang nhận lại hàng.
                 </>
               ) : (
                 "Xem biên nhận mới: đồng ý thì xác nhận, hàng lên sàn lại ngay."
