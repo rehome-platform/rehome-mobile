@@ -28,7 +28,8 @@ const MISSING = {
 // = quá hạn bàn giao GHN; chưa duyệt mà huỷ = Moderator từ chối, lý do Moderator nhập nằm ở resolutionNote
 const cancelInfo = (r) => {
   if (r.status !== "CANCELLED") return {};
-  if (r.handoverDeadline) return { cancelReason: "HANDOVER_EXPIRED", cancelNote: null };
+  if (r.handoverDeadline)
+    return { cancelReason: "HANDOVER_EXPIRED", cancelNote: null };
   return { cancelReason: "REJECTED", cancelNote: r.resolutionNote ?? null };
 };
 
@@ -44,6 +45,10 @@ const toDetail = (r, o) => ({
   // BE trả số nhà / phường / tỉnh ở 3 field riêng → ghép để màn hiện đủ địa chỉ gửi lại
   shipBackAddressDetail: shipBackAddress(r),
   photoUrls: r.photoUrls ?? [],
+  // Kết luận kiểm định: ảnh Moderator chụp + nhận xét lúc kiểm hàng (conditionNote). resolutionNote KHÔNG dùng
+  // được làm lý do khi đã gửi lại xong — BE ghi đè thành "Đã gửi lại hàng cho người mua" (và đổi resolvedAt)
+  resolutionPhotoUrls: r.moderatorPhotoUrls ?? [],
+  inspectionNote: r.conditionNote ?? null,
   orderNo: r.orderNo ?? o?.orderNo ?? null,
   warehouseId: o?.warehouseId ?? null,
   warehouseName: o?.warehouseName ?? null,

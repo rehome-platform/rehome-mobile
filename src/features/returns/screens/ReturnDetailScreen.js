@@ -8,7 +8,16 @@ import {
 } from "react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import * as Clipboard from "expo-clipboard";
-import { colors, fonts, radius, spacing, textStyles } from "@/theme";
+import { Ionicons } from "@expo/vector-icons";
+import {
+  colors,
+  fonts,
+  radius,
+  shadow,
+  spacing,
+  textStyles,
+  tones,
+} from "@/theme";
 import { Screen } from "@/components/ui/Screen";
 import { refreshActive } from "@/lib/query/refresh";
 import { AppHeader } from "@/components/ui/AppHeader";
@@ -160,6 +169,37 @@ function InfoBox({ title, children, strong }) {
   );
 }
 
+// Kết luận của ReHome — khối nổi bật nhất màn (dải màu theo kết quả + icon), tách hẳn khỏi các khối "việc tiếp theo"
+function VerdictCard({ tone, icon, title, time, children }) {
+  return (
+    <View style={styles.verdict}>
+      <View style={[styles.verdictHead, { backgroundColor: tone.bg }]}>
+        <Ionicons name={icon} size={28} color={tone.fg} />
+        <View style={styles.flex}>
+          <Text style={[styles.verdictLabel, { color: tone.fg }]}>
+            KẾT LUẬN CỦA REHOME{time ? ` · ${time}` : ""}
+          </Text>
+          <Text style={[styles.verdictTitle, { color: tone.fg }]}>{title}</Text>
+        </View>
+      </View>
+      <View style={styles.verdictBody}>{children}</View>
+    </View>
+  );
+}
+
+// Khối kết thúc (đã nhận lại hàng…): nhẹ hơn khối kết luận, có dấu tick
+function DoneBox({ title, children }) {
+  return (
+    <View style={styles.doneBox}>
+      <Ionicons name="checkmark-circle" size={22} color={tones.success.fg} />
+      <View style={[styles.flex, styles.doneBody]}>
+        <Text style={styles.strong}>{title}</Text>
+        <Text style={styles.muted}>{children}</Text>
+      </View>
+    </View>
+  );
+}
+
 function Section({ title, children }) {
   return (
     <View style={styles.section}>
@@ -232,13 +272,27 @@ export default function ReturnDetailScreen() {
   const pickedUp = invalidPickedUp(r);
   const pickupExpired = invalidPickupExpired(r);
   const choosing =
-    r.status === R.INVALID && !r.invalidReturnChoice && !pickedUp && !pickupExpired;
+    r.status === R.INVALID &&
+    !r.invalidReturnChoice &&
+    !pickedUp &&
+    !pickupExpired;
 
+  // BE đổi resolvedAt thành lúc giao lại xong khi gửi lại hàng thành công → khi đó không còn giờ kết luận gốc
+  const shipBackDone = r.shipBackStatus === SB.DELIVERED;
   const subline = refunded
     ? `Hoàn tất ${fmt(r.resolvedAt)}`
-    : r.status === R.INVALID
-      ? `Kết luận ${fmt(r.resolvedAt)}`
-      : `Gửi ${fmt(r.createdAt)}`;
+    : r.status === R.INVALID && pickedUp
+      ? `Kết thúc ${fmt(r.shipBackDeliveredAt ?? r.pickedUpAt ?? r.resolvedAt)}`
+      : r.status === R.INVALID
+        ? `Kết luận ${fmt(r.resolvedAt)}`
+        : `Gửi ${fmt(r.createdAt)}`;
+  // Nhận xét kiểm định: ưu tiên conditionNote; resolutionNote chỉ dùng khi BE chưa ghi đè (chưa gửi lại xong)
+  const verdictNote =
+    r.inspectionNote ?? (shipBackDone ? null : r.resolutionNote);
+  const verdictTime =
+    r.status === R.INVALID && !shipBackDone && r.resolvedAt
+      ? toDate(r.resolvedAt).format("DD/MM HH:mm")
+      : null;
 
   const copyCode = async () => {
     await Clipboard.setStringAsync(r.ghnReturnTrackingCode);
@@ -312,7 +366,8 @@ export default function ReturnDetailScreen() {
     [R.PENDING, R.APPROVED].includes(r.status) && r.shippingAddressDetail;
 
   return (
-    <Screen onRefresh={refreshActive}
+    <Screen
+      onRefresh={refreshActive}
       scroll
       header={header}
       footer={footer}
@@ -373,17 +428,20 @@ export default function ReturnDetailScreen() {
 
       {refunded ? (
         <>
-          <InfoBox
-            strong
+          <VerdictCard
+            tone={tones.success}
+            icon="checkmark-circle"
             title={
               r.status === R.LOST
-                ? "Hàng trả bị thất lạc trên đường về địa điểm ký gửi"
-                : "ReHome xác nhận yêu cầu hợp lệ"
+                ? "Hàng thất lạc — vẫn hoàn tiền"
+                : "Hợp lệ — đã hoàn tiền"
             }
           >
-            {r.status === R.LOST ? (
-              <Text style={styles.text}>ReHome vẫn hoàn tiền cho bạn.</Text>
-            ) : null}
+            <Text style={styles.text}>
+              {r.status === R.LOST
+                ? "Hàng trả bị thất lạc trên đường về địa điểm ký gửi. ReHome vẫn hoàn toàn bộ tiền cho bạn."
+                : "ReHome xác nhận yêu cầu trả hàng của bạn hợp lệ và đã hoàn toàn bộ tiền vào ví."}
+            </Text>
             <View style={styles.innerBox}>
               <MoneyRow label="Tiền hàng" value={formatVnd(r.subtotal)} />
               <MoneyRow
@@ -398,7 +456,7 @@ export default function ReturnDetailScreen() {
                 value={formatVnd(r.refundAmount)}
               />
             </View>
-          </InfoBox>
+          </VerdictCard>
           {wallet.data ? (
             <View style={styles.balance}>
               <Text style={styles.muted}>Số dư ví hiện tại</Text>
@@ -410,34 +468,38 @@ export default function ReturnDetailScreen() {
 
       {r.status === R.INVALID ? (
         <>
-          <InfoBox strong title="ReHome không chấp nhận yêu cầu trả">
+          <VerdictCard
+            tone={tones.danger}
+            icon="close-circle"
+            title="Không hợp lệ — không hoàn tiền"
+            time={verdictTime}
+          >
             <Text style={styles.text}>
-              Tình trạng hàng về không khớp với lý do bạn gửi.{" "}
-              <Text style={styles.strong}>Không hoàn tiền</Text>, món vẫn thuộc
-              về bạn.
+              Tình trạng hàng về không khớp với lý do bạn gửi nên ReHome không
+              hoàn tiền.{" "}
+              <Text style={styles.strong}>Món vẫn thuộc về bạn.</Text>
             </Text>
-          </InfoBox>
-          {r.resolutionNote ? (
-            <Section title="KẾT LUẬN KIỂM ĐỊNH CỦA REHOME">
-              <View style={styles.infoBox}>
-                <Text style={styles.text}>{r.resolutionNote}</Text>
-                {r.resolutionPhotoUrls?.length ? (
-                  <>
-                    <Text style={styles.sectionTitle}>
-                      ẢNH REHOME CHỤP KHI NHẬN LẠI
-                    </Text>
-                    <PhotoThumbs urls={r.resolutionPhotoUrls} />
-                  </>
-                ) : null}
+            {verdictNote ? (
+              <View style={styles.quote}>
+                <Text style={styles.caption}>Nhận xét khi kiểm định</Text>
+                <Text style={styles.text}>{verdictNote}</Text>
               </View>
-            </Section>
-          ) : null}
+            ) : null}
+            {r.resolutionPhotoUrls?.length ? (
+              <View style={styles.section}>
+                <Text style={styles.caption}>
+                  Ảnh ReHome chụp khi kiểm hàng
+                </Text>
+                <PhotoThumbs urls={r.resolutionPhotoUrls} />
+              </View>
+            ) : null}
+          </VerdictCard>
           {pickedUp ? (
-            <InfoBox strong title="Bạn đã nhận lại hàng">
-              {r.shipBackStatus === SB.DELIVERED
+            <DoneBox title="Bạn đã nhận lại hàng">
+              {shipBackDone
                 ? `GHN đã giao tới ${r.shipBackAddressDetail ?? "địa chỉ của bạn"} lúc ${fmt(r.shipBackDeliveredAt)}. Yêu cầu trả hàng đã kết thúc.`
                 : `Đã nhận tại ${r.warehouseName ?? "địa điểm ký gửi"} lúc ${fmt(r.pickedUpAt)}. Yêu cầu trả hàng đã kết thúc.`}
-            </InfoBox>
+            </DoneBox>
           ) : r.invalidReturnChoice === C.SHIP_BACK && !pickupExpired ? (
             <ShipBackBox r={r} />
           ) : pickupExpired ? (
@@ -456,38 +518,38 @@ export default function ReturnDetailScreen() {
             </InfoBox>
           ) : (
             <>
-            {/* Gửi lại thất bại: GHN hoàn hàng về kho → BE chuyển sang đến lấy, hạn mới; không hoàn phí */}
-            {r.shipBackStatus === SB.FAILED ? (
-              <InfoBox title="Giao không thành công">
-                {`GHN không giao được nên hàng đã về ${r.warehouseName ?? "địa điểm ký gửi"}${r.shipBackFailedAt ? ` (${fmt(r.shipBackFailedAt)})` : ""}. Phí gửi lại không được hoàn. Bạn đến địa điểm lấy hàng trước hạn bên dưới.`}
-              </InfoBox>
-            ) : null}
-            <InfoBox
-              strong
-              title={`Bạn đã chọn: ${INVALID_RETURN_CHOICE_LABEL[r.invalidReturnChoice] ?? r.invalidReturnChoice}`}
-            >
-              <Text style={styles.text}>
-                Đến {r.warehouseName ?? "địa điểm ký gửi"} trước{" "}
-                <Text style={styles.strong}>{fmt(r.pickupDeadline)}</Text>, đọc
-                mã Member tại quầy để nhận lại hàng.
-              </Text>
-              {r.warehouseAddress ? (
-                <Text style={styles.muted}>{r.warehouseAddress}</Text>
+              {/* Gửi lại thất bại: GHN hoàn hàng về kho → BE chuyển sang đến lấy, hạn mới; không hoàn phí */}
+              {r.shipBackStatus === SB.FAILED ? (
+                <InfoBox title="Giao không thành công">
+                  {`GHN không giao được nên hàng đã về ${r.warehouseName ?? "địa điểm ký gửi"}${r.shipBackFailedAt ? ` (${fmt(r.shipBackFailedAt)})` : ""}. Phí gửi lại không được hoàn. Bạn đến địa điểm lấy hàng trước hạn bên dưới.`}
+                </InfoBox>
               ) : null}
-              {r.warehouseAddress ? (
-                <Text
-                  style={styles.link}
-                  accessibilityRole="link"
-                  onPress={() =>
-                    Linking.openURL(
-                      `geo:0,0?q=${encodeURIComponent(r.warehouseAddress)}`,
-                    )
-                  }
-                >
-                  Chỉ đường
+              <InfoBox
+                strong
+                title={`Bạn đã chọn: ${INVALID_RETURN_CHOICE_LABEL[r.invalidReturnChoice] ?? r.invalidReturnChoice}`}
+              >
+                <Text style={styles.text}>
+                  Đến {r.warehouseName ?? "địa điểm ký gửi"} trước{" "}
+                  <Text style={styles.strong}>{fmt(r.pickupDeadline)}</Text>,
+                  đọc mã Member tại quầy để nhận lại hàng.
                 </Text>
-              ) : null}
-            </InfoBox>
+                {r.warehouseAddress ? (
+                  <Text style={styles.muted}>{r.warehouseAddress}</Text>
+                ) : null}
+                {r.warehouseAddress ? (
+                  <Text
+                    style={styles.link}
+                    accessibilityRole="link"
+                    onPress={() =>
+                      Linking.openURL(
+                        `geo:0,0?q=${encodeURIComponent(r.warehouseAddress)}`,
+                      )
+                    }
+                  >
+                    Chỉ đường
+                  </Text>
+                ) : null}
+              </InfoBox>
             </>
           )}
         </>
@@ -615,6 +677,45 @@ const styles = StyleSheet.create({
     backgroundColor: colors.highlight,
   },
   infoTitle: { ...textStyles.heading, color: colors.text },
+  verdict: {
+    overflow: "hidden",
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
+    ...shadow.card,
+  },
+  verdictHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    padding: spacing.lg,
+  },
+  verdictLabel: {
+    ...textStyles.label,
+    fontFamily: fonts.semibold,
+    letterSpacing: 0.5,
+  },
+  verdictTitle: { ...textStyles.title },
+  verdictBody: { gap: spacing.md, padding: spacing.lg },
+  quote: {
+    gap: 2,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderLeftWidth: 3,
+    borderLeftColor: colors.neutral,
+    borderRadius: radius.input,
+    backgroundColor: colors.background,
+  },
+  doneBox: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderColor: colors.neutral,
+    backgroundColor: colors.surface,
+  },
+  doneBody: { gap: spacing.xs },
   innerBox: {
     gap: spacing.xs,
     marginTop: spacing.xs,
