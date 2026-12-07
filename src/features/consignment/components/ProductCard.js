@@ -2,7 +2,7 @@ import dayjs from "dayjs";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { RemoteImage } from "@/components/ui/RemoteImage";
 import { Ionicons } from "@expo/vector-icons";
-import { colors, fonts, radius, spacing, textStyles } from "@/theme";
+import { colors, fonts, radius, spacing, textStyles, tones } from "@/theme";
 import {
   ORDER_STEPS,
   PRODUCT_VIEW,
@@ -17,6 +17,7 @@ import {
   daysLeft,
   formatRate,
   getProductView,
+  isAwaitingMyConfirm,
   productTiming,
   reconsignStatusOf,
 } from "@/utils/consignment";
@@ -24,28 +25,66 @@ import { FEATURES } from "@/config/env";
 import { ProductBadge } from "./ProductBadge";
 import { FeaturedBadge } from "@/features/membership/components/FeaturedBadge";
 
+// Món cần CHÍNH bạn chọn (hàng hỏng / cuối kỳ): hạn chọn + chữ nút hành động ở chân thẻ
+const URGENT_DAYS = 3; // còn ≤ 3 ngày → đỏ + viền đỏ
+const SOON_DAYS = 7; // còn ≤ 7 ngày → cam
+export function decisionOf(product, view) {
+  if (view === PRODUCT_VIEW.DEGRADED_DECISION)
+    return {
+      due: product.degradedCase?.decisionDeadline,
+      cta: "Chọn cách đền",
+    };
+  if (view === PRODUCT_VIEW.AWAITING_DECISION)
+    return {
+      due: product.endOfTermDecision?.deadline,
+      cta: "Chọn nhận lại hoặc ký gửi lại",
+    };
+  // Ký gửi lại: ReHome đã đề xuất giá, chờ bạn phản hồi (hạn đã ghi ở dòng chữ phía trên)
+  if (isAwaitingMyConfirm(product))
+    return { due: null, cta: "Xem giá đề xuất" };
+  return null;
+}
+
+// "Còn 5 ngày · hạn 12/01": màu theo độ gấp (thay cho chữ đỏ ở mọi thẻ — đỏ hết thì không còn gì nổi bật)
+function DueLine({ due, label }) {
+  if (!due) return null;
+  const left = Math.max(0, daysLeft(due));
+  const tone =
+    left <= URGENT_DAYS
+      ? tones.danger
+      : left <= SOON_DAYS
+        ? tones.warning
+        : null;
+  return (
+    <View style={[styles.due, tone && { backgroundColor: tone.bg }]}>
+      <Ionicons
+        name="time-outline"
+        size={14}
+        color={tone ? tone.fg : colors.textSecondary}
+      />
+      <Text style={[styles.dueText, tone && { color: tone.fg }]}>
+        {left === 0 ? "Hết hạn hôm nay" : `Còn ${left} ngày ${label}`} · hạn{" "}
+        {dayjs(due).format("DD/MM")}
+      </Text>
+    </View>
+  );
+}
+
 // Dòng thông tin theo trạng thái
 function Detail({ product, view }) {
   if (view === PRODUCT_VIEW.DEGRADED_DECISION) {
-    const due = product.degradedCase?.decisionDeadline;
     return (
       <>
-        <Text style={styles.urgent}>
-          Bị hỏng khi trả về địa điểm ký gửi
-          {due ? ` · còn ${Math.max(0, daysLeft(due))} ngày để chọn` : ""}
-        </Text>
         <Text style={styles.sub}>Không phải lỗi của bạn · ReHome đền bù</Text>
+        <DueLine due={product.degradedCase?.decisionDeadline} label="để chọn" />
       </>
     );
   }
   if (view === PRODUCT_VIEW.AWAITING_DECISION) {
     return (
       <>
-        <Text style={styles.urgent}>
-          Còn {daysLeft(product.endOfTermDecision.deadline)} ngày để chọn cách
-          xử lý
-        </Text>
-        <Text style={styles.sub}>Quá hạn, bạn mất quyền sở hữu món hàng</Text>
+        <Text style={styles.sub}>Hết thời gian ký gửi · chưa bán được</Text>
+        <DueLine due={product.endOfTermDecision?.deadline} label="để chọn" />
       </>
     );
   }
@@ -134,6 +173,10 @@ function Detail({ product, view }) {
 
 export function ProductCard({ product, onPress }) {
   const view = getProductView(product);
+  const decision = decisionOf(product, view);
+  // Viền đỏ CHỈ khi sắp hết hạn chọn (≤ 3 ngày) — trước đây thẻ nào cần chọn cũng viền đỏ
+  const urgent =
+    !!decision?.due && Math.max(0, daysLeft(decision.due)) <= URGENT_DAYS;
   // Đã kết thúc: chỉ mờ ảnh, chữ giữ rõ để đọc được
   const thumbStyle = [
     styles.thumb,
@@ -145,44 +188,55 @@ export function ProductCard({ product, onPress }) {
       accessibilityRole="button"
       style={({ pressed }) => [
         styles.card,
-        (view === PRODUCT_VIEW.AWAITING_DECISION ||
-          view === PRODUCT_VIEW.DEGRADED_DECISION) &&
-          styles.attention,
+        urgent && styles.attention,
         pressed && styles.pressed,
       ]}
     >
-      {product.photoUrl ? (
-        <RemoteImage source={{ uri: product.photoUrl }} style={thumbStyle} />
-      ) : (
-        <View style={thumbStyle}>
-          <Ionicons
-            name="shirt-outline"
-            size={24}
-            color={colors.textSecondary}
-          />
+      <View style={styles.row}>
+        {product.photoUrl ? (
+          <RemoteImage source={{ uri: product.photoUrl }} style={thumbStyle} />
+        ) : (
+          <View style={thumbStyle}>
+            <Ionicons
+              name="shirt-outline"
+              size={24}
+              color={colors.textSecondary}
+            />
+          </View>
+        )}
+        <View style={styles.info}>
+          <Text style={styles.name} numberOfLines={2}>
+            {product.name}
+          </Text>
+          <View style={styles.badges}>
+            <ProductBadge product={product} />
+            {/* Gói thành viên có ưu tiên hiển thị (BE featured) — chỉ có nghĩa khi món đang trên sàn */}
+            {product.featured && view === PRODUCT_VIEW.SELLING ? (
+              <FeaturedBadge />
+            ) : null}
+          </View>
+          <Detail product={product} view={view} />
         </View>
-      )}
-      <View style={styles.info}>
-        <Text style={styles.name} numberOfLines={2}>
-          {product.name}
-        </Text>
-        <View style={styles.badges}>
-          <ProductBadge product={product} />
-          {/* Gói thành viên có ưu tiên hiển thị (BE featured) — chỉ có nghĩa khi món đang trên sàn */}
-          {product.featured && view === PRODUCT_VIEW.SELLING ? (
-            <FeaturedBadge />
-          ) : null}
-        </View>
-        <Detail product={product} view={view} />
       </View>
+      {/* Việc cần làm → nút rõ ràng ở chân thẻ (bấm cả thẻ vẫn mở chi tiết như cũ) */}
+      {decision ? (
+        <View style={styles.ctaRow}>
+          <Text style={styles.cta}>{decision.cta}</Text>
+          <Ionicons name="chevron-forward" size={16} color={colors.primary} />
+        </View>
+      ) : null}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  badges: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.xs },
-  card: {
+  badges: {
     flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  card: {
     gap: spacing.md,
     padding: spacing.md,
     borderWidth: 1,
@@ -190,7 +244,38 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     backgroundColor: colors.surface,
   },
-  attention: { borderWidth: 2, borderColor: colors.error },
+  row: { flexDirection: "row", gap: spacing.md },
+  attention: { borderWidth: 1.5, borderColor: colors.error },
+  due: {
+    flexDirection: "row",
+    alignSelf: "flex-start",
+    alignItems: "center",
+    gap: 4,
+    marginTop: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+    backgroundColor: colors.background,
+  },
+  dueText: {
+    ...textStyles.caption,
+    fontFamily: fonts.semibold,
+    color: colors.textSecondary,
+  },
+  ctaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: 2,
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.neutral,
+  },
+  cta: {
+    ...textStyles.body,
+    fontFamily: fonts.semibold,
+    color: colors.primary,
+  },
   faded: { opacity: 0.6 },
   pressed: { opacity: 0.8 },
   thumb: {
@@ -211,10 +296,4 @@ const styles = StyleSheet.create({
   },
   sub: { ...textStyles.caption, color: colors.textSecondary },
   strong: { fontFamily: fonts.semibold, color: colors.text },
-  urgent: {
-    ...textStyles.body,
-    fontFamily: fonts.semibold,
-    color: colors.error,
-    marginTop: 2,
-  },
 });
