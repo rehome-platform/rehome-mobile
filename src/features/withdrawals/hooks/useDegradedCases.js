@@ -13,8 +13,13 @@ export function useDegradedCase(id) {
     enabled: !!id,
     refetchInterval: (q) => {
       const c = q.state.data;
+      // Thôi hỏi khi đã quá hạn đến lấy (BE chuyển món thành vô thừa nhận)
+      const expired =
+        !!c?.pickupDeadline &&
+        Date.now() > new Date(c.pickupDeadline).getTime();
       return c?.choice === DEGRADED_CHOICE.PARTIAL_WITH_ITEM_BACK &&
-        !c.pickedUpAt
+        !c.pickedUpAt &&
+        !expired
         ? PICKUP_POLL_MS
         : false;
     },

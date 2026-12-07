@@ -41,7 +41,12 @@ import {
   RECONSIGN_LIMITS,
   RECONSIGN_STATUS,
 } from "@/constants/consignment";
-import { DEGRADED_CHOICE, WITHDRAWAL_STATUS } from "@/constants/withdrawal";
+import {
+  DEGRADED_CHOICE,
+  DEGRADED_SOURCE,
+  UNCLAIMED_REASON,
+  WITHDRAWAL_STATUS,
+} from "@/constants/withdrawal";
 import { FEATURES } from "@/config/env";
 import { formatVnd } from "@/utils/money";
 import {
@@ -469,7 +474,11 @@ function endedInfo(p) {
           icon: "home-outline",
           tone: tones.success,
           title: "Bạn đã nhận lại hàng",
-          body: `Bạn nhận lại món bị hỏng khi trả về (kèm tiền đền một phần) tại ${wh} ngày ${fmtDate(dc.pickedUpAt)}.`,
+          body: `Bạn nhận lại món bị hỏng ${
+            dc.source === DEGRADED_SOURCE.STORAGE
+              ? "trong lúc ReHome bảo quản"
+              : "khi trả về"
+          } (kèm tiền đền một phần) tại ${wh} ngày ${fmtDate(dc.pickedUpAt)}.`,
         };
       if (d?.decision === END_OF_TERM_DECISION.TAKE_BACK)
         return {
@@ -495,22 +504,41 @@ function endedInfo(p) {
         title: "Bạn đã nhận lại hàng",
         body: `Món đã gỡ khỏi sàn và được trả lại cho bạn tại ${wh}.`,
       };
-    case PRODUCT_STATUS.UNCLAIMED:
+    case PRODUCT_STATUS.UNCLAIMED: {
+      // Lý do lấy từ unclaimedReason (BE thêm theo task) hoặc từ ca hỏng còn trả kèm sản phẩm
+      const reason =
+        p.unclaimedReason ??
+        (dc?.choice === DEGRADED_CHOICE.UNCLAIMED
+          ? UNCLAIMED_REASON.DEGRADED_NO_DECISION
+          : null);
+      // Quá hạn chọn cách đền → ReHome đã đền 100% (B51)
+      if (reason === UNCLAIMED_REASON.DEGRADED_NO_DECISION)
+        return {
+          icon: "wallet-outline",
+          tone: tones.success,
+          title: "ReHome đã đền 100% cho món hỏng",
+          body:
+            dc?.paidAmount > 0
+              ? `Quá hạn chọn cách đền cho món bị hỏng, nên ReHome đã đền 100% (${formatVnd(dc.paidAmount)}) vào ví của bạn. Món hàng thuộc về ReHome.`
+              : "Quá hạn chọn cách đền cho món bị hỏng, nên ReHome đã đền 100% vào ví của bạn. Món hàng thuộc về ReHome.",
+        };
+      // Chọn đền một phần + nhận lại nhưng không đến lấy → tiền đền đã nhận giữ nguyên
+      if (reason === UNCLAIMED_REASON.DEGRADED_NOT_PICKED_UP)
+        return {
+          icon: "alert-circle-outline",
+          tone: tones.warning,
+          title: "Quá hạn nhận lại món hỏng",
+          body: `Bạn chọn nhận lại món kèm tiền đền một phần nhưng chưa đến ${wh} đúng hạn, nên món hàng thuộc về ReHome. Khoản đền${
+            dc?.paidAmount > 0 ? ` ${formatVnd(dc.paidAmount)}` : ""
+          } bạn đã nhận vẫn được giữ nguyên.`,
+        };
       return {
         icon: "alert-circle-outline",
         tone: tones.warning,
-        title:
-          dc?.choice === DEGRADED_CHOICE.UNCLAIMED && dc.paidAmount > 0
-            ? "ReHome đã đền 100% cho món hỏng"
-            : "Món hàng thành vô thừa nhận",
-        // Ca hỏng quá hạn: có paidAmount = BE đã đền 100% (B51); chưa có thì không khẳng định tiền
-        body:
-          dc?.choice === DEGRADED_CHOICE.UNCLAIMED
-            ? dc.paidAmount > 0
-              ? `Quá hạn chọn cách đền cho món bị hỏng, nên ReHome đã đền 100% (${formatVnd(dc.paidAmount)}) vào ví của bạn. Món hàng thuộc về ReHome.`
-              : "Quá hạn chọn cách đền cho món bị hỏng, nên món hàng thuộc về ReHome."
-            : "Quá hạn xử lý mà ReHome chưa nhận được phản hồi, nên bạn không còn quyền sở hữu món này. ReHome chuyển món cho tổ chức từ thiện đối tác và không bồi hoàn.",
+        title: "Món hàng thành vô thừa nhận",
+        body: "Quá hạn xử lý mà ReHome chưa nhận được phản hồi, nên bạn không còn quyền sở hữu món này. ReHome có thể quyên góp món cho tổ chức từ thiện đối tác.",
       };
+    }
     case PRODUCT_STATUS.DESTROYED:
       return {
         icon: "trash-outline",
@@ -879,14 +907,18 @@ export default function ProductDetailScreen() {
         ) : null}
         {view === PRODUCT_VIEW.DEGRADED_DECISION ? (
           <View style={styles.attention}>
+            {/* BE eae05e4: source STORAGE = hỏng khi bảo quản, còn lại (RETURN_SHIPPING / dữ liệu cũ) = hỏng khi trả về */}
             <Text style={styles.boxTitle}>
-              Hàng bị hỏng khi trả về địa điểm ký gửi
+              {product.degradedCase?.source === DEGRADED_SOURCE.STORAGE
+                ? "Hàng bị hỏng trong lúc ReHome bảo quản"
+                : "Hàng bị hỏng khi trả về địa điểm ký gửi"}
             </Text>
             <Text style={styles.body}>
-              Người mua đã trả món này và hàng bị hỏng trên đường về địa điểm ký
-              gửi. <Text style={styles.bold}>Không phải lỗi của bạn</Text> —
-              ReHome đền bù. Bạn chọn nhận tiền đền hoặc nhận lại hàng kèm đền
-              một phần
+              {product.degradedCase?.source === DEGRADED_SOURCE.STORAGE
+                ? "ReHome phát hiện món bị xuống cấp khi kiểm tra hàng tại địa điểm ký gửi. "
+                : "Người mua đã trả món này và hàng bị hỏng trên đường về địa điểm ký gửi. "}
+              <Text style={styles.bold}>Không phải lỗi của bạn</Text> — ReHome
+              đền bù. Bạn chọn nhận tiền đền hoặc nhận lại hàng kèm đền một phần
               {product.degradedCase?.decisionDeadline
                 ? ` trước ${fmtDate(product.degradedCase.decisionDeadline)}`
                 : ""}
