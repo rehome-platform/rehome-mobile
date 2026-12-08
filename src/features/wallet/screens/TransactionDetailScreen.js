@@ -21,6 +21,10 @@ import { toDate } from "@/features/orders/utils/time";
 import { useRevenue, useTransaction } from "../hooks/useWallet";
 import { formatSigned, isIncoming } from "../utils/txDirection";
 import { AmountBreakdown } from "../components/AmountBreakdown";
+import {
+  DegradedCompensationInfo,
+  useCompensationCase,
+} from "../components/DegradedCompensationInfo";
 
 const goBack = () =>
   router.canGoBack() ? router.back() : router.replace("/wallet");
@@ -33,6 +37,8 @@ export default function TransactionDetailScreen() {
   const isAuthed = useAuthStore((s) => s.status === "authenticated");
   const query = useTransaction(id);
   const revenue = useRevenue(); // cách tính tiền của giao dịch Bán hàng
+  // Đền bù hàng xuống cấp: món + ca hỏng để giải thích số tiền (hook gọi trước mọi return sớm)
+  const compensation = useCompensationCase(query.data ?? {});
 
   if (!isAuthed) return <Redirect href="/login" />;
 
@@ -68,6 +74,7 @@ export default function TransactionDetailScreen() {
     ? revenue.data?.find((r) => r.orderId === tx.relatedOrderId)
     : null;
   const canOpenOrder = OPENABLE_ORDER.includes(tx.type) && tx.relatedOrderId;
+  const isCompensation = tx.type === T.DEGRADED_COMPENSATION;
 
   // Chỉ hiện dòng có dữ liệu (mã GD, số dư sau GD… BE chưa trả — câu 13)
   const rows = [
@@ -78,7 +85,9 @@ export default function TransactionDetailScreen() {
       value: toDate(tx.createdAt).format("DD/MM/YYYY HH:mm"),
     },
     tx.relatedOrderNo && { label: "Đơn liên quan", value: tx.relatedOrderNo },
-    tx.note && !isSale && { label: "Ghi chú", value: tx.note },
+    tx.note &&
+      !isSale &&
+      !isCompensation && { label: "Ghi chú", value: tx.note },
     tx.balanceAfter != null && {
       label: "Số dư sau GD",
       value: formatSigned(tx.balanceAfter).replace("+", ""),
@@ -86,7 +95,8 @@ export default function TransactionDetailScreen() {
   ].filter(Boolean);
 
   return (
-    <Screen onRefresh={refreshActive}
+    <Screen
+      onRefresh={refreshActive}
       scroll
       header={header}
       contentStyle={styles.content}
@@ -96,6 +106,14 @@ export default function TransactionDetailScreen() {
             title={`Xem đơn hàng ${tx.relatedOrderNo ?? ""}`}
             variant="secondary"
             onPress={() => router.push(`/orders/${tx.relatedOrderId}`)}
+          />
+        ) : isCompensation && compensation.caseId ? (
+          <Button
+            title="Xem chi tiết món hàng xuống cấp"
+            variant="secondary"
+            onPress={() =>
+              router.push(`/degraded-cases/${compensation.caseId}`)
+            }
           />
         ) : tx.payoutId ? (
           <Button
@@ -144,6 +162,10 @@ export default function TransactionDetailScreen() {
             hoàn thành.
           </NoteBox>
         </View>
+      ) : null}
+
+      {isCompensation ? (
+        <DegradedCompensationInfo tx={tx} info={compensation} />
       ) : null}
 
       <View style={styles.section}>
