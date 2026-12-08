@@ -272,7 +272,7 @@ export async function getDonations({ campaignId, warehouseId }) {
 // POST /campaigns/{id}/donation-notes — chưa tên mà không ẩn danh → 400
 export async function createDonationNote(
   campaignId,
-  { donorName, isAnonymous, note },
+  { donorName, isAnonymous, note, photos = [] },
 ) {
   await seed();
   await delay(500);
@@ -290,6 +290,7 @@ export async function createDonationNote(
     donorName: isAnonymous ? null : donorName.trim(),
     isAnonymous,
     note: note?.trim() || null,
+    photoUrls: photos, // mock: giữ uri trong máy để ảnh vẫn hiện
     createdAt: new Date().toISOString(),
   };
   notes.push(n);

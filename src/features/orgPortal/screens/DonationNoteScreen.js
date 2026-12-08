@@ -12,6 +12,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { ErrorBox } from "@/components/ui/ErrorBox";
 import { NoteBox } from "@/components/ui/NoteBox";
 import { TextField } from "@/components/ui/TextField";
+import { PhotoPicker } from "@/features/consignment/components/PhotoPicker";
 import { showToast } from "@/utils/toast";
 import { DONATION_NOTE_LIMITS } from "@/constants/donation";
 import { campaignTitleOf } from "@/features/community/utils/communityRules";
@@ -34,7 +35,12 @@ export default function DonationNoteScreen() {
     formState: { errors, isDirty },
   } = useForm({
     resolver: zodResolver(donationNoteSchema),
-    defaultValues: { donorName: "", isAnonymous: false, note: "" },
+    defaultValues: {
+      donorName: "",
+      isAnonymous: false,
+      note: "",
+      photos: [],
+    },
   });
   const [isAnonymous, note] = useWatch({
     control,
@@ -167,6 +173,25 @@ export default function DonationNoteScreen() {
           )}
         />
       </View>
+
+      {/* Ảnh đồ đã nhận: chụp tại chỗ hoặc chọn từ thư viện, không bắt buộc */}
+      <Controller
+        control={control}
+        name="photos"
+        render={({ field: { value, onChange } }) => (
+          <PhotoPicker
+            value={value}
+            onChange={onChange}
+            max={DONATION_NOTE_LIMITS.MAX_PHOTOS}
+            required={false}
+            error={errors.photos?.message}
+            label="Ảnh đồ đã nhận (tuỳ chọn)"
+            helper="Chụp nhanh túi / thùng đồ để sau này đối chiếu."
+            pickTitle="Thêm ảnh đồ đã nhận"
+            pickMessage="Chụp rõ số lượng và loại đồ người tặng mang tới."
+          />
+        )}
+      />
     </Screen>
   );
 }

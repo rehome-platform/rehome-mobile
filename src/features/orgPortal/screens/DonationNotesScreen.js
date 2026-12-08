@@ -21,6 +21,7 @@ import {
 } from "@/features/community/utils/communityRules";
 import { useMyCampaign } from "@/features/orgPortal/hooks/useMyCampaign";
 import { useDonationNotes } from "@/features/orgPortal/hooks/useDonationNotes";
+import { PhotoThumbs } from "@/features/returns/components/PhotoThumbs";
 
 // OC-08 xem lại · Note quyên góp đã ghi của một chiến dịch (nhận tại địa chỉ riêng), mới nhất trước.
 // Chiến dịch đã đóng vẫn xem được, chỉ ẩn "Thêm ghi chép". Ghi chép chỉ để tổ chức tự ghi nhớ — không sửa / xoá
@@ -57,8 +58,15 @@ function NoteCard({ item }) {
         {item.note ? (
           <Text style={styles.note}>{item.note}</Text>
         ) : (
-          <Text style={styles.noNote}>Không ghi thêm gì</Text>
+          !item.photoUrls?.length && (
+            <Text style={styles.noNote}>Không ghi thêm gì</Text>
+          )
         )}
+        {item.photoUrls?.length ? (
+          <View style={styles.photos}>
+            <PhotoThumbs urls={item.photoUrls} />
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -204,6 +212,7 @@ const styles = StyleSheet.create({
   anon: { fontStyle: "italic", color: colors.textSecondary },
   time: { ...textStyles.caption, color: colors.textSecondary },
   note: { ...textStyles.body, color: colors.text },
+  photos: { marginTop: spacing.sm },
   noNote: {
     ...textStyles.caption,
     fontStyle: "italic",

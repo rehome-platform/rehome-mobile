@@ -2,6 +2,7 @@
 // Tối đa 10MB/tệp; jpg/png/webp; PDF chỉ nhận ở ORGANIZATION_DOCUMENTS
 export const UPLOAD_FOLDER = {
   PRODUCTS: "PRODUCTS", // gửi qua /uploads/products: BE kiểm ảnh bằng AI, không phải quần áo → 400 PRODUCT_IMAGE_NOT_CLOTHING
+  DONATION: "DONATION", // ảnh đồ quyên góp (ghi chép nhận đồ của tổ chức)
   CONSIGNMENT_FORMS: "CONSIGNMENT_FORMS",
   RETURN_REQUESTS: "RETURN_REQUESTS",
   COMMUNITY_POSTS: "COMMUNITY_POSTS",

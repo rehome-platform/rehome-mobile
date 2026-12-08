@@ -76,6 +76,13 @@ export const donationNoteSchema = z
         DONATION_NOTE_LIMITS.NOTE_MAX,
         `Tối đa ${DONATION_NOTE_LIMITS.NOTE_MAX} ký tự`,
       ),
+    // uri ảnh trong máy (chưa upload); không bắt buộc
+    photos: z
+      .array(z.string())
+      .max(
+        DONATION_NOTE_LIMITS.MAX_PHOTOS,
+        `Tối đa ${DONATION_NOTE_LIMITS.MAX_PHOTOS} ảnh`,
+      ),
   })
   .refine((d) => d.isAnonymous || d.donorName.length > 0, {
     path: ["donorName"],
