@@ -2,6 +2,7 @@ import { api, unwrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { uploadFile } from "@/lib/api/upload";
 import { UPLOAD_FOLDER } from "@/constants/upload";
+import { uploadPhotos } from "@/features/consignment/utils/photos";
 import { CAMPAIGN_STATUS as CS } from "@/constants/community";
 import { ERROR_CODES } from "@/constants/errorCodes";
 import { byCampaignOrder } from "../utils/campaignRules";
@@ -135,16 +136,19 @@ export async function getDonationNotes(
   );
 }
 
-// POST /campaigns/{id}/donation-notes (OC-08) — note nhận đồ tại địa chỉ riêng. Ẩn danh thì không gửi tên
+// POST /campaigns/{id}/donation-notes (OC-08) — note nhận đồ tại địa chỉ riêng. Ẩn danh thì không gửi tên.
+// photos: uri trong máy → upload vào thư mục DONATION rồi gửi photoUrls [CHỜ BE B55 nhận + trả photoUrls]
 export async function createDonationNote(
   campaignId,
-  { donorName, isAnonymous, note },
+  { donorName, isAnonymous, note, photos = [] },
 ) {
+  const photoUrls = await uploadPhotos(photos, UPLOAD_FOLDER.DONATION);
   return unwrap(
     await api.post(`/campaigns/${campaignId}/donation-notes`, {
       donorName: isAnonymous ? null : donorName.trim(),
       isAnonymous,
       note: note?.trim() || null,
+      photoUrls,
     }),
   );
 }

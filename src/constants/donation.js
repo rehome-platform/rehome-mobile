@@ -19,7 +19,12 @@ export const DONATION_SOURCE = {
 };
 
 // Note quyên góp tại địa chỉ riêng (OC-08, API 154) [GIẢ ĐỊNH]
-export const DONATION_NOTE_LIMITS = { NOTE_MAX: 500, DONOR_NAME_MAX: 100 };
+// MAX_PHOTOS: ảnh đồ đã nhận, không bắt buộc [GIẢ ĐỊNH 5 — chờ BE chốt, task B55]
+export const DONATION_NOTE_LIMITS = {
+  NOTE_MAX: 500,
+  DONOR_NAME_MAX: 100,
+  MAX_PHOTOS: 5,
+};
 
 // Form chiến dịch (OC-02 / OC-04) [GIẢ ĐỊNH tới khi BE chốt]
 export const CAMPAIGN_LIMITS = {
