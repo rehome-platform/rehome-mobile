@@ -1,6 +1,7 @@
 import {
   ActivityIndicator,
   Alert,
+  Pressable,
   StyleSheet,
   Text,
   View,
@@ -209,7 +210,28 @@ function Section({ title, children }) {
   );
 }
 
+// Thẻ đơn gốc: bấm cả thẻ để mở chi tiết đơn (vùng bấm lớn, có mũi tên như dòng danh sách)
+function OrderLink({ orderId, orderNo }) {
+  return (
+    <Pressable
+      onPress={() => router.push(`/orders/${orderId}`)}
+      accessibilityRole="button"
+      accessibilityLabel={`Xem đơn hàng ${orderNo ?? ""}`}
+      style={({ pressed }) => [styles.orderLink, pressed && styles.pressed]}
+    >
+      <Ionicons name="receipt-outline" size={22} color={colors.primary} />
+      <View style={styles.flex}>
+        <Text style={styles.strong}>Đơn {orderNo ?? "hàng"}</Text>
+        <Text style={styles.caption}>Xem chi tiết đơn hàng</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
+    </Pressable>
+  );
+}
+
 function MoneyRow({ label, value, strong }) {
+  // Chưa có số (không tải được đơn) → ẩn dòng, không để nhãn trơ trọi
+  if (value == null || value === "") return null;
   return (
     // Nhãn co / xuống dòng, số tiền giữ nguyên: số to (285.000 đ) từng đẩy nhãn bị cắt còn "Đã hoàn vào"
     <View style={styles.moneyRow}>
@@ -576,10 +598,28 @@ export default function ReturnDetailScreen() {
         </Section>
       ) : null}
 
-      <Section title={`MÓN TRẢ · ${r.items.length} MÓN`}>
+      {/* Đơn gốc + món trả: thẻ đơn bấm được; không tải được đơn thì báo + Thử lại, không hiện "0 MÓN" */}
+      <Section
+        title={r.items.length ? `MÓN TRẢ · ${r.items.length} MÓN` : "ĐƠN HÀNG"}
+      >
         {r.items.map((it, i) => (
           <OrderItemRow key={`${it.productId ?? "x"}-${i}`} item={it} />
         ))}
+        {r.orderLoaded === false && r.orderId ? (
+          <Text style={styles.caption}>
+            Chưa tải được thông tin món của đơn.{" "}
+            <Text
+              style={styles.link}
+              accessibilityRole="link"
+              onPress={() => query.refetch()}
+            >
+              Thử lại
+            </Text>
+          </Text>
+        ) : null}
+        {r.orderId ? (
+          <OrderLink orderId={r.orderId} orderNo={r.orderNo} />
+        ) : null}
       </Section>
 
       <Section title="LÝ DO BẠN ĐÃ GỬI">
@@ -604,13 +644,6 @@ export default function ReturnDetailScreen() {
             Địa chỉ giao của đơn. Cần đổi địa chỉ thì liên hệ ReHome.
           </Text>
         </Section>
-      ) : null}
-      {r.orderId ? (
-        <Button
-          title={`Xem đơn hàng ${r.orderNo ?? ""}`}
-          variant="text"
-          onPress={() => router.push(`/orders/${r.orderId}`)}
-        />
       ) : null}
       <MessageWarehouseButton
         warehouseId={r.warehouseId}
@@ -730,6 +763,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.neutral,
   },
   section: { gap: spacing.sm },
+  orderLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.neutral,
+    borderRadius: radius.input,
+    backgroundColor: colors.surface,
+  },
+  pressed: { opacity: 0.85 },
   sectionTitle: { ...textStyles.label, color: colors.textSecondary },
   moneyRow: {
     flexDirection: "row",
