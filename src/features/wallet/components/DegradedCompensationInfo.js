@@ -14,6 +14,7 @@ import { NoteBox } from "@/components/ui/NoteBox";
 import { formatVnd } from "@/utils/money";
 import { formatRate } from "@/utils/consignment";
 import { DEGRADED_CHOICE as C } from "@/constants/withdrawal";
+import { WALLET_TX_TYPE } from "@/constants/wallet";
 import { consignmentApi } from "@/features/consignment/api/consignmentApi";
 import { consignKeys } from "@/features/consignment/api/queryKeys";
 import { useDegradedCase } from "@/features/withdrawals/hooks/useDegradedCases";
@@ -41,9 +42,13 @@ function Line({ label, value, strong }) {
 }
 
 // VI-02 · Giao dịch "Đền bù hàng xuống cấp": món nào, tiền đền tính thế nào, mở xem món / ca hỏng.
-// BE chưa trả productId / degradedCaseId trong giao dịch [CHỜ BE B56] → tạm lấy mã món trong ghi chú
+// BE B56 trả productId + degradedCaseId; bản BE cũ thì lấy mã món trong ghi chú (degradedProductId).
+// productId BE trả cho CẢ giao dịch mua / bán → chỉ dùng khi là giao dịch đền bù, tránh gọi API món thừa
 export function useCompensationCase(tx) {
-  const productId = tx.productId ?? tx.degradedProductId ?? null;
+  const productId =
+    tx.type === WALLET_TX_TYPE.DEGRADED_COMPENSATION
+      ? (tx.productId ?? tx.degradedProductId ?? null)
+      : null;
   const product = useQuery({
     queryKey: consignKeys.product(productId),
     queryFn: () => consignmentApi.getProduct(productId),
