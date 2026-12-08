@@ -68,6 +68,8 @@ import { TermProgress } from "@/features/consignment/components/TermProgress";
 import { PickupInfo } from "@/features/consignment/components/PickupInfo";
 import { CounterCheck } from "@/features/consignment/components/CounterCheck";
 import { freeWindowOf } from "@/features/withdrawals/utils/withdrawalRules";
+import { useDegradedCase } from "@/features/withdrawals/hooks/useDegradedCases";
+import { CompensationSummary } from "@/features/withdrawals/components/CompensationSummary";
 import { MessageWarehouseButton } from "@/features/chat/components/MessageWarehouseButton";
 import { useOpenConversation } from "@/features/chat/hooks/useChat";
 import { CONVERSATION_TYPE } from "@/constants/chat";
@@ -785,6 +787,14 @@ function Footer({ product, view }) {
   return null; // Đã có đơn / Kết thúc: không có thao tác
 }
 
+// Hàng hỏng chờ chọn: tải ca hỏng để có số tiền đền (sản phẩm chỉ có tóm tắt ca, không có tiền)
+function DegradedMoney({ caseId }) {
+  const q = useDegradedCase(caseId);
+  if (!caseId) return null;
+  if (q.isLoading) return <ActivityIndicator color={colors.primary} />;
+  return q.data ? <CompensationSummary c={q.data} /> : null;
+}
+
 export default function ProductDetailScreen() {
   const { id } = useLocalSearchParams();
   const status = useAuthStore((s) => s.status);
@@ -924,6 +934,8 @@ export default function ProductDetailScreen() {
                 : ""}
               .
             </Text>
+            {/* Số tiền từng cách đền ngay tại đây → biết trước khi bấm "Chọn cách đền" */}
+            <DegradedMoney caseId={product.degradedCase?.id} />
           </View>
         ) : null}
 

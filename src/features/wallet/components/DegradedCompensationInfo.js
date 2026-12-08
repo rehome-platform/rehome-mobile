@@ -19,18 +19,7 @@ import { consignKeys } from "@/features/consignment/api/queryKeys";
 import { useDegradedCase } from "@/features/withdrawals/hooks/useDegradedCases";
 import { degradedApi } from "@/features/withdrawals/api/degradedApi";
 import { withdrawalKeys } from "@/features/withdrawals/api/queryKeys";
-
-// Giá bán × (1 − hoa hồng) chỉ hiện khi khớp đúng tiền đền 100% BE đã tính (lệch ≤ 1 đ) — không khớp
-// (vd món đã đổi giá sau khi bán) thì chỉ hiện các số BE trả, tránh tự bịa phép tính sai
-function priceBreakdown(c, p) {
-  if (c.basePrice != null && c.commissionRate != null)
-    return { price: Number(c.basePrice), rate: Number(c.commissionRate) };
-  const price = Number(p?.currentPrice);
-  const rate = p?.[`commissionRateTerm${p?.currentTerm}`];
-  if (!price || rate == null) return null;
-  const net = price - price * rate;
-  return Math.abs(net - c.compensationAmount) <= 1 ? { price, rate } : null;
-}
+import { compensationBasis } from "@/features/withdrawals/utils/withdrawalRules";
 
 const explain = (c) => {
   if (c.choice === C.PARTIAL_WITH_ITEM_BACK)
@@ -93,7 +82,8 @@ export function DegradedCompensationInfo({ tx, info }) {
 
   const thumb =
     p?.photoUrl ?? p?.thumbnailUrl ?? p?.photos?.[0]?.url ?? p?.photos?.[0];
-  const calc = c ? priceBreakdown(c, p) : null;
+  // Giá bán − hoa hồng = tiền đền 100% (chỉ khi khớp số BE tính)
+  const calc = compensationBasis(c);
   const partial = c?.choice === C.PARTIAL_WITH_ITEM_BACK;
 
   return (

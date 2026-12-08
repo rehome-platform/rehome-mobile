@@ -38,6 +38,7 @@ import {
   useDegradedMutation,
 } from "../hooks/useDegradedCases";
 import { degradedAmount } from "../utils/withdrawalRules";
+import { CompensationBasis } from "../components/CompensationSummary";
 
 const goBack = () =>
   router.canGoBack() ? router.back() : router.replace("/consign");
@@ -273,6 +274,8 @@ export default function DegradedCaseScreen() {
                 : "ReHome đền vì món hỏng trong lúc ReHome bảo quản."}
             </Text>
           </View>
+          {/* Tiền đền 100% tính từ đâu → hai lựa chọn bên dưới dựa trên con số này */}
+          <CompensationBasis c={c} />
           <OptionCard
             title={DEGRADED_CHOICE_LABEL.FULL_COMPENSATION}
             desc="Món thuộc về ReHome, bạn không phải tới lấy."

@@ -42,6 +42,11 @@ export async function getDegradedCase(id) {
   return {
     ...toCase(c, rate),
     warehouseName: c.warehouseName ?? product?.warehouseName ?? null,
+    // Giá + hoa hồng kỳ hiện tại của món → giải thích tiền đền 100% (compensationBasis)
+    productPrice: product?.currentPrice ?? null,
+    productTerm: product?.currentTerm ?? null,
+    productCommissionRate:
+      product?.[`commissionRateTerm${product?.currentTerm}`] ?? null,
   };
 }
 

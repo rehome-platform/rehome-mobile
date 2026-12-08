@@ -49,3 +49,18 @@ export const degradedAmount = (c, fullChoice) =>
   fullChoice
     ? c.compensationAmount
     : Math.floor(c.compensationAmount * (c.degradedCompensationRate ?? 0));
+
+// Tiền đền 100% = giá bán − hoa hồng. BE trả basePrice + commissionRate [CHỜ BE B56] thì dùng luôn; chưa có thì
+// thử giá + hoa hồng kỳ hiện tại của món (productPrice / productCommissionRate) và CHỈ dùng khi khớp đúng
+// compensationAmount (lệch ≤ 1 đ) — không khớp (vd giá đã đổi) thì null, màn chỉ hiện số BE trả
+export function compensationBasis(c) {
+  if (!c) return null;
+  if (c.basePrice != null && c.commissionRate != null)
+    return { price: Number(c.basePrice), rate: Number(c.commissionRate) };
+  const price = Number(c.productPrice);
+  const rate = c.productCommissionRate;
+  if (!price || rate == null) return null;
+  return Math.abs(price - price * rate - c.compensationAmount) <= 1
+    ? { price, rate }
+    : null;
+}
