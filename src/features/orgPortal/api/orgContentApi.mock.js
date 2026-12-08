@@ -12,6 +12,7 @@ import { DONATION_STATUS as DS } from "@/constants/donation";
 import { ERROR_CODES } from "@/constants/errorCodes";
 import { warehouseApi } from "@/features/warehouses/api/warehouseApi";
 import { byCampaignOrder } from "../utils/campaignRules";
+import { buildCampaignSummary } from "../utils/campaignSummary";
 
 const delay = (ms = 400) => new Promise((r) => setTimeout(r, ms));
 const ago = (n, unit) => dayjs().subtract(n, unit).toISOString();
@@ -315,4 +316,53 @@ export async function getDonationNotes(
     totalElements: list.length,
     totalPages: Math.ceil(list.length / size),
   };
+}
+
+// Sửa / xoá ghi chép (B57) — mock: chiến dịch đã đóng → 409 DONATION_NOTE_LOCKED như BE
+const assertNoteEditable = (campaignId) => {
+  const c = findCampaign(campaignId);
+  if (c.status !== "OPEN")
+    throw new ApiError({
+      status: 409,
+      code: "DONATION_NOTE_LOCKED",
+      message: "Chiến dịch đã đóng nên không sửa / xoá ghi chép được nữa.",
+    });
+};
+
+export async function updateDonationNote(
+  campaignId,
+  noteId,
+  { donorName, isAnonymous, note, photos = [] },
+) {
+  await seed();
+  await delay(500);
+  assertNoteEditable(campaignId);
+  const n = notes.find((x) => x.id === noteId);
+  if (!n)
+    throw new ApiError({ status: 404, message: "Không tìm thấy ghi chép." });
+  Object.assign(n, {
+    donorName: isAnonymous ? null : donorName.trim(),
+    isAnonymous,
+    note: note?.trim() || null,
+    photoUrls: photos,
+    updatedAt: new Date().toISOString(),
+  });
+  return n;
+}
+
+export async function deleteDonationNote(campaignId, noteId) {
+  await seed();
+  await delay(300);
+  assertNoteEditable(campaignId);
+  notes = notes.filter((x) => x.id !== noteId);
+  return null;
+}
+
+// Tổng kết — mock tự đếm bằng cùng hàm với bản thật
+export async function getCampaignSummary(campaign) {
+  await seed();
+  await delay();
+  const list = donations.filter((d) => d.campaignId === campaign.id);
+  const own = notes.filter((n) => n.campaignId === campaign.id);
+  return buildCampaignSummary(campaign, list, own);
 }

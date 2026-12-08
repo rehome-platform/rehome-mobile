@@ -9,6 +9,7 @@ export const orgContentKeys = {
     warehouseId,
   ],
   donationNotes: (campaignId) => ["orgContent", "donationNotes", campaignId],
+  summary: (campaignId) => ["orgContent", "summary", campaignId],
   posts: ["orgContent", "posts"],
   post: (id) => ["orgContent", "post", id],
   comments: (postId) => ["orgContent", "comments", postId],

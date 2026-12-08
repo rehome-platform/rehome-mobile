@@ -275,6 +275,33 @@ export default function OrgCampaignDetailScreen() {
             </View>
           ) : null}
 
+          {/* OC-09: tổng kết theo 3 hướng nhận đồ → đăng bài minh bạch. Bị ẩn do vi phạm thì không đăng được */}
+          {!hidden ? (
+            <PlaceRow
+              title="Tổng kết chiến dịch"
+              lines={[
+                open
+                  ? "Xem số lượt đã nhận, đăng cập nhật lên Cộng đồng"
+                  : "Xem số lượt đã nhận, đăng bài tổng kết lên Cộng đồng",
+              ]}
+              onPress={() => router.push(`/org/my-campaigns/${id}/summary`)}
+              right={
+                <View style={styles.countRow}>
+                  <Ionicons
+                    name="stats-chart-outline"
+                    size={18}
+                    color={colors.primary}
+                  />
+                  <Ionicons
+                    name="chevron-forward"
+                    size={16}
+                    color={colors.textSecondary}
+                  />
+                </View>
+              }
+            />
+          ) : null}
+
           <Section title="NƠI NHẬN ĐỒ">
             {c.receiveAtOwnAddress ? (
               <PlaceRow

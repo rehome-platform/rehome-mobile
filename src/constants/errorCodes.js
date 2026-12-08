@@ -71,6 +71,7 @@ export const ERROR_CODES = {
   WITHDRAWAL_PENDING_APPROVAL: "WITHDRAWAL_PENDING_APPROVAL", // yêu cầu rút hàng còn chờ duyệt (409)
   CAMPAIGN_NOT_ACCEPTING: "CAMPAIGN_NOT_ACCEPTING", // chiến dịch đã đóng / hết hạn (409)
   CAMPAIGN_NOT_AT_WAREHOUSE: "CAMPAIGN_NOT_AT_WAREHOUSE", // chiến dịch không nhận đồ tại địa điểm giữ món (409)
+  DONATION_NOTE_LOCKED: "DONATION_NOTE_LOCKED", // sửa / xoá ghi chép khi chiến dịch đã đóng hoặc bị ẩn (409) [CHỜ BE B57]
   // Gói thành viên (BE MembershipServiceImpl)
   MEMBERSHIP_PLAN_NOT_FOUND: "MEMBERSHIP_PLAN_NOT_FOUND", // 404
   MEMBERSHIP_PLAN_NOT_PURCHASABLE: "MEMBERSHIP_PLAN_NOT_PURCHASABLE", // gói vừa ngừng bán (409)

@@ -6,6 +6,7 @@ import { uploadPhotos } from "@/features/consignment/utils/photos";
 import { CAMPAIGN_STATUS as CS } from "@/constants/community";
 import { ERROR_CODES } from "@/constants/errorCodes";
 import { byCampaignOrder } from "../utils/campaignRules";
+import { buildCampaignSummary, fromBeSummary } from "../utils/campaignSummary";
 
 // Chiến dịch + quyên góp của tổ chức — API thật (BE 41f10c8). Cùng tên hàm và hình dạng dữ liệu với
 // orgContentApi.mock.js. Chỗ lệch BE:
@@ -151,4 +152,69 @@ export async function createDonationNote(
       photoUrls,
     }),
   );
+}
+
+// PUT /campaigns/{id}/donation-notes/{noteId} [CHỜ BE B57] — sửa ghi chép, body như lúc tạo (ảnh cũ là URL giữ nguyên,
+// ảnh mới trong máy thì upload). Chiến dịch đã đóng / bị ẩn → 409 DONATION_NOTE_LOCKED
+export async function updateDonationNote(
+  campaignId,
+  noteId,
+  { donorName, isAnonymous, note, photos = [] },
+) {
+  const photoUrls = await uploadPhotos(photos, UPLOAD_FOLDER.DONATION);
+  return unwrap(
+    await api.put(`/campaigns/${campaignId}/donation-notes/${noteId}`, {
+      donorName: isAnonymous ? null : donorName.trim(),
+      isAnonymous,
+      note: note?.trim() || null,
+      photoUrls,
+    }),
+  );
+}
+
+// DELETE /campaigns/{id}/donation-notes/{noteId} [CHỜ BE B57]
+export async function deleteDonationNote(campaignId, noteId) {
+  return unwrap(
+    await api.delete(`/campaigns/${campaignId}/donation-notes/${noteId}`),
+  );
+}
+
+// Lấy hết các trang (tổng kết cần đủ lượt, không chỉ trang đầu). BE tối đa 50 / trang
+async function allPages(fetchPage) {
+  const items = [];
+  for (let page = 0; page < 40; page += 1) {
+    const res = await fetchPage(page);
+    items.push(...(res?.content ?? []));
+    if (page + 1 >= (res?.totalPages ?? 0)) break;
+  }
+  return items;
+}
+
+// BE chưa có route → Spring trả 404 / 405, hoặc 500 "No static resource …" (đã thử 08/12)
+const summaryNotAvailable = (e) =>
+  [404, 405].includes(e?.status) ||
+  (e?.status === 500 && /No static resource/i.test(e?.message ?? ""));
+
+// OC-09 Tổng kết chiến dịch. Có GET /campaigns/{id}/summary (BE B58) thì dùng; BE chưa có (404 / 405) thì app tự
+// đếm từ danh sách lượt quyên góp + ghi chép của chiến dịch
+export async function getCampaignSummary(campaign) {
+  try {
+    const s = unwrap(await api.get(`/campaigns/${campaign.id}/summary`));
+    return fromBeSummary(s, campaign);
+  } catch (e) {
+    if (!summaryNotAvailable(e)) throw e;
+  }
+  const [donations, notes] = await Promise.all([
+    allPages(async (page) =>
+      unwrap(
+        await api.get("/api/organizations/me/donations", {
+          params: { campaignId: campaign.id, page, size: 50 },
+        }),
+      ),
+    ),
+    campaign.receiveAtOwnAddress
+      ? allPages((page) => getDonationNotes(campaign.id, { page, size: 50 }))
+      : [],
+  ]);
+  return buildCampaignSummary(campaign, donations, notes);
 }

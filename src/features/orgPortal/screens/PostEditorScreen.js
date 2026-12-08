@@ -18,6 +18,11 @@ import {
 } from "@/features/orgPortal/hooks/usePosts";
 import { PostForm } from "@/features/orgPortal/components/PostForm";
 import { isPostRemoved } from "@/features/orgPortal/components/OrgPostCard";
+import { useAuthStore } from "@/stores/authStore";
+import { isCampaignOpen } from "@/features/community/utils/communityRules";
+import { useMyCampaign } from "@/features/orgPortal/hooks/useMyCampaign";
+import { useCampaignSummary } from "@/features/orgPortal/hooks/useCampaignSummary";
+import { summaryPostContent } from "@/features/orgPortal/utils/campaignSummary";
 import {
   handleContentViolation,
   isContentViolation,
@@ -34,7 +39,15 @@ const toForm = (p) => ({
 });
 
 // Khung chung OB-02 / OB-03: footer [Huỷ] [Đăng bài | Lưu thay đổi]; thoát khi đã nhập / đã sửa → hỏi trước
-function PostEditor({ title, submitTitle, defaultValues, mutation, done }) {
+// prefilled: form đã điền sẵn (bài tổng kết) → cho đăng ngay dù chưa sửa gì
+function PostEditor({
+  title,
+  submitTitle,
+  defaultValues,
+  mutation,
+  done,
+  prefilled = false,
+}) {
   const {
     control,
     handleSubmit,
@@ -93,7 +106,7 @@ function PostEditor({ title, submitTitle, defaultValues, mutation, done }) {
             onPress={onSubmit}
             loading={mutation.isPending}
             // Đăng: mờ khi chưa có nội dung · Sửa: mờ khi chưa sửa gì (wireframe)
-            disabled={!content?.trim() || !isDirty}
+            disabled={!content?.trim() || (!isDirty && !prefilled)}
             style={styles.footerButton}
           />
         </View>
@@ -108,9 +121,59 @@ function PostEditor({ title, submitTitle, defaultValues, mutation, done }) {
   );
 }
 
-// OB-02 · Đăng bài viết
-export function CreatePostScreen() {
+// Bài tổng kết (OC-09): chờ chiến dịch + số liệu rồi mới dựng form điền sẵn (nội dung, ảnh đã chọn, chiến dịch).
+// BE hiện chỉ cho gắn chiến dịch ĐANG MỞ → chiến dịch đã đóng tạm không gắn [CHỜ BE B58 cho gắn chiến dịch đã đóng
+// của chính tổ chức — xong thì đổi ATTACH_CLOSED_CAMPAIGN = true]
+const ATTACH_CLOSED_CAMPAIGN = false;
+
+function SummaryPost({ campaignId, photos }) {
   const create = useCreatePost();
+  const campaign = useMyCampaign(campaignId);
+  const summary = useCampaignSummary(campaign.data);
+  const orgName = useAuthStore((s) => s.user?.displayName);
+  const c = campaign.data;
+  if (!c || !summary.data)
+    return (
+      <Screen header={<AppHeader title="Đăng bài tổng kết" onBack={leave} />}>
+        {campaign.error || summary.error ? (
+          <ErrorBox message={(campaign.error ?? summary.error).message} />
+        ) : (
+          <ActivityIndicator style={styles.loading} color={colors.primary} />
+        )}
+      </Screen>
+    );
+  return (
+    <PostEditor
+      title="Đăng bài tổng kết"
+      submitTitle="Đăng bài"
+      defaultValues={{
+        content: summaryPostContent(c, summary.data, orgName),
+        photoUris: photos,
+        campaignId:
+          isCampaignOpen(c) || ATTACH_CLOSED_CAMPAIGN ? campaignId : null,
+      }}
+      mutation={create}
+      done="Đã đăng bài tổng kết"
+      prefilled
+    />
+  );
+}
+
+const parsePhotos = (raw) => {
+  try {
+    const v = JSON.parse(raw ?? "[]");
+    return Array.isArray(v) ? v.filter((u) => typeof u === "string") : [];
+  } catch {
+    return [];
+  }
+};
+
+// OB-02 · Đăng bài viết. ?summaryOf=<chiến dịch>&photos=[…] → bài tổng kết điền sẵn
+export function CreatePostScreen() {
+  const { summaryOf, photos } = useLocalSearchParams();
+  const create = useCreatePost();
+  if (summaryOf)
+    return <SummaryPost campaignId={summaryOf} photos={parsePhotos(photos)} />;
   return (
     <PostEditor
       title="Đăng bài viết"
