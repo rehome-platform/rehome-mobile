@@ -1,11 +1,21 @@
 import { api, unwrap } from "@/lib/api/client";
+import { WALLET_TX_TYPE } from "@/constants/wallet";
 
 // API 73–78 + /wallet/config (BE 868d933). Đổi tên field BE về hình dạng màn hình đang dùng (giống mock):
 // transactionNo / payoutNo → code; tên món (itemName) → note khi BE không có ghi chú
+// Đền bù hàng xuống cấp: BE chỉ ghi mã món trong note ("… - sản phẩm HN-VL-000093"), chưa có
+// productId / degradedCaseId riêng [CHỜ BE B56] → tạm tách mã món để mở được món và cách tính tiền đền
+const DEGRADED_NOTE_PRODUCT = /sản phẩm\s+(\S+)\s*$/i;
+const degradedProductId = (t) =>
+  t.type === WALLET_TX_TYPE.DEGRADED_COMPENSATION
+    ? (t.productId ?? t.note?.match(DEGRADED_NOTE_PRODUCT)?.[1] ?? null)
+    : null;
+
 const toTx = (t) => ({
   ...t,
   code: t.transactionNo,
   note: t.note ?? t.itemName ?? null,
+  degradedProductId: degradedProductId(t),
 });
 const toPayout = (p) => ({ ...p, code: p.payoutNo });
 const mapPage = (page, fn) => ({ ...page, content: page.content.map(fn) });
