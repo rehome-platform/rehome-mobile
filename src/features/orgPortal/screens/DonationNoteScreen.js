@@ -1,4 +1,6 @@
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, StyleSheet, Text, View } from "react-native";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { useDonationNotes } from "@/features/orgPortal/hooks/useDonationNotes";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { orgContentKeys } from "@/features/orgPortal/api/queryKeys";
@@ -23,11 +25,21 @@ import { useMyCampaign } from "@/features/orgPortal/hooks/useMyCampaign";
 const goBack = () =>
   router.canGoBack() ? router.back() : router.replace("/org/campaigns");
 
+const EMPTY = { donorName: "", isAnonymous: false, note: "", photos: [] };
+// Ghi chép đã lưu → giá trị form (ảnh cũ là URL, lưu lại không upload lại)
+const toForm = (n) => ({
+  donorName: n.donorName ?? "",
+  isAnonymous: !!n.isAnonymous,
+  note: n.note ?? "",
+  photos: [...(n.photoUrls ?? [])],
+});
+
 // OC-08 · Ghi note quyên góp — chỉ cho chiến dịch nhận tại địa chỉ riêng, không bắt buộc, hệ thống không theo dõi.
-// Thêm dải tên chiến dịch dưới header [GIẢ ĐỊNH, CHỜ LEAD L8]. "Bỏ qua" và ← cùng hành vi: đã nhập thì hỏi trước
-export default function DonationNoteScreen() {
-  const { id } = useLocalSearchParams();
+// Thêm dải tên chiến dịch dưới header [GIẢ ĐỊNH, CHỜ LEAD L8]. "Bỏ qua" và ← cùng hành vi: đã nhập thì hỏi trước.
+// Dùng chung cho Thêm và Sửa (noteId) — sửa chỉ khi chiến dịch còn mở (BE chặn 409 DONATION_NOTE_LOCKED, B57)
+function NoteForm({ id, noteId, defaultValues }) {
   const campaign = useMyCampaign(id);
+  const editing = !!noteId;
   const {
     control,
     handleSubmit,
@@ -35,12 +47,7 @@ export default function DonationNoteScreen() {
     formState: { errors, isDirty },
   } = useForm({
     resolver: zodResolver(donationNoteSchema),
-    defaultValues: {
-      donorName: "",
-      isAnonymous: false,
-      note: "",
-      photos: [],
-    },
+    defaultValues,
   });
   const [isAnonymous, note] = useWatch({
     control,
@@ -49,14 +56,18 @@ export default function DonationNoteScreen() {
 
   const queryClient = useQueryClient();
   const save = useMutation({
-    mutationFn: (values) => orgContentApi.createDonationNote(id, values),
+    mutationFn: (values) =>
+      editing
+        ? orgContentApi.updateDonationNote(id, noteId, values)
+        : orgContentApi.createDonationNote(id, values),
     onSuccess: () => {
-      // Làm mới danh sách note + số note ở chi tiết chiến dịch → quay về thấy ngay note vừa ghi
+      // Làm mới danh sách note + số note ở chi tiết chiến dịch + tổng kết → quay về thấy ngay
       queryClient.invalidateQueries({
         queryKey: orgContentKeys.donationNotes(id),
       });
       queryClient.invalidateQueries({ queryKey: orgContentKeys.campaign(id) });
-      showToast("Đã lưu ghi chép");
+      queryClient.invalidateQueries({ queryKey: orgContentKeys.summary(id) });
+      showToast(editing ? "Đã lưu thay đổi" : "Đã lưu ghi chép");
       goBack();
     },
   });
@@ -85,7 +96,10 @@ export default function DonationNoteScreen() {
       scroll
       header={
         <View>
-          <AppHeader title="Thêm ghi chép" onBack={onSkip} />
+          <AppHeader
+            title={editing ? "Sửa ghi chép" : "Thêm ghi chép"}
+            onBack={onSkip}
+          />
           {campaign.data ? (
             <View style={styles.strip}>
               <Text style={styles.stripText} numberOfLines={1}>
@@ -106,9 +120,11 @@ export default function DonationNoteScreen() {
             style={styles.footerButton}
           />
           <Button
-            title="Lưu ghi chép"
+            title={editing ? "Lưu thay đổi" : "Lưu ghi chép"}
             onPress={handleSubmit((values) => save.mutate(values))}
             loading={save.isPending}
+            // Sửa: mờ khi chưa đổi gì
+            disabled={editing && !isDirty}
             style={styles.footerButton}
           />
         </View>
@@ -196,7 +212,31 @@ export default function DonationNoteScreen() {
   );
 }
 
+export default function DonationNoteScreen() {
+  const { id, noteId } = useLocalSearchParams();
+  // Sửa: lấy ghi chép từ danh sách đã tải (mở từ màn danh sách ghi chép; BE không có API đọc 1 ghi chép)
+  const notes = useDonationNotes(noteId ? id : null);
+  if (!noteId) return <NoteForm id={id} defaultValues={EMPTY} />;
+
+  const n = notes.data?.items.find((x) => x.id === noteId);
+  if (n) return <NoteForm id={id} noteId={noteId} defaultValues={toForm(n)} />;
+  return (
+    <Screen header={<AppHeader title="Sửa ghi chép" onBack={goBack} />}>
+      {notes.isLoading ? (
+        <ActivityIndicator style={styles.loading} color={colors.primary} />
+      ) : (
+        <EmptyState
+          icon="document-text-outline"
+          title="Không tìm thấy ghi chép"
+          description="Ghi chép có thể đã bị xoá."
+        />
+      )}
+    </Screen>
+  );
+}
+
 const styles = StyleSheet.create({
+  loading: { marginTop: spacing.xxl },
   strip: {
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,

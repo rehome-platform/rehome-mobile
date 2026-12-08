@@ -1,6 +1,8 @@
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
+  Pressable,
   RefreshControl,
   StyleSheet,
   Text,
@@ -20,13 +22,18 @@ import {
   isCampaignOpen,
 } from "@/features/community/utils/communityRules";
 import { useMyCampaign } from "@/features/orgPortal/hooks/useMyCampaign";
-import { useDonationNotes } from "@/features/orgPortal/hooks/useDonationNotes";
+import {
+  useDeleteDonationNote,
+  useDonationNotes,
+} from "@/features/orgPortal/hooks/useDonationNotes";
+import { showToast } from "@/utils/toast";
 import { PhotoThumbs } from "@/features/returns/components/PhotoThumbs";
 
 // OC-08 xem lại · Note quyên góp đã ghi của một chiến dịch (nhận tại địa chỉ riêng), mới nhất trước.
 // Chiến dịch đã đóng vẫn xem được, chỉ ẩn "Thêm ghi chép". Ghi chép chỉ để tổ chức tự ghi nhớ — không sửa / xoá
 // Thẻ: vòng chữ cái đầu (ẩn danh → icon người) · tên + giờ · nội dung đồ đã nhận
-function NoteCard({ item }) {
+// onMenu: chiến dịch còn mở → nút ⋯ (Sửa / Xoá). Đã đóng thì khoá để số liệu bài tổng kết không bị lệch
+function NoteCard({ item, onMenu }) {
   const name = item.isAnonymous ? "Ẩn danh" : item.donorName;
   return (
     <View style={styles.card}>
@@ -53,7 +60,22 @@ function NoteCard({ item }) {
           </Text>
           <Text style={styles.time}>
             {dayjs(item.createdAt).format("HH:mm · DD/MM/YYYY")}
+            {item.updatedAt ? " · đã sửa" : ""}
           </Text>
+          {onMenu ? (
+            <Pressable
+              onPress={() => onMenu(item)}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Sửa hoặc xoá ghi chép"
+            >
+              <Ionicons
+                name="ellipsis-horizontal"
+                size={18}
+                color={colors.textSecondary}
+              />
+            </Pressable>
+          ) : null}
         </View>
         {item.note ? (
           <Text style={styles.note}>{item.note}</Text>
@@ -83,6 +105,38 @@ export default function DonationNotesScreen() {
       ? router.back()
       : router.replace(`/org/my-campaigns/${id}`);
   const openNew = () => router.push(`/org/my-campaigns/${id}/donation-note`);
+  const remove = useDeleteDonationNote(id);
+
+  const confirmDelete = (n) =>
+    Alert.alert(
+      "Xoá ghi chép này?",
+      "Ghi chép bị xoá sẽ không tính vào tổng kết chiến dịch. Không khôi phục được.",
+      [
+        { text: "Giữ lại", style: "cancel" },
+        {
+          text: "Xoá",
+          style: "destructive",
+          onPress: () =>
+            remove.mutate(n.id, {
+              onSuccess: () => showToast("Đã xoá ghi chép"),
+              onError: (e) => Alert.alert("Chưa xoá được", e.message),
+            }),
+        },
+      ],
+    );
+  const openMenu = (n) =>
+    Alert.alert("Ghi chép", n.isAnonymous ? "Ẩn danh" : n.donorName, [
+      {
+        text: "Sửa",
+        onPress: () =>
+          router.push({
+            pathname: "/org/my-campaigns/[id]/donation-note",
+            params: { id, noteId: n.id },
+          }),
+      },
+      { text: "Xoá", style: "destructive", onPress: () => confirmDelete(n) },
+      { text: "Đóng", style: "cancel" },
+    ]);
 
   let empty;
   if (query.isPending) {
@@ -134,7 +188,9 @@ export default function DonationNotesScreen() {
       <FlatList
         data={items}
         keyExtractor={(n) => n.id}
-        renderItem={({ item }) => <NoteCard item={item} />}
+        renderItem={({ item }) => (
+          <NoteCard item={item} onMenu={open ? openMenu : null} />
+        )}
         ItemSeparatorComponent={() => <View style={styles.gap} />}
         ListEmptyComponent={empty}
         contentContainerStyle={styles.list}
