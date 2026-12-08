@@ -122,9 +122,8 @@ function PostEditor({
 }
 
 // Bài tổng kết (OC-09): chờ chiến dịch + số liệu rồi mới dựng form điền sẵn (nội dung, ảnh đã chọn, chiến dịch).
-// BE hiện chỉ cho gắn chiến dịch ĐANG MỞ → chiến dịch đã đóng tạm không gắn [CHỜ BE B58 cho gắn chiến dịch đã đóng
-// của chính tổ chức — xong thì đổi ATTACH_CLOSED_CAMPAIGN = true]
-const ATTACH_CLOSED_CAMPAIGN = false;
+// BE B58 (42691b7): bài viết gắn được cả chiến dịch ĐÃ ĐÓNG của chính tổ chức (vẫn chặn chiến dịch bị ẩn)
+const ATTACH_CLOSED_CAMPAIGN = true;
 
 function SummaryPost({ campaignId, photos }) {
   const create = useCreatePost();
