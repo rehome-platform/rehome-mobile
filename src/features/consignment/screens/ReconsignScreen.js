@@ -70,6 +70,73 @@ const HISTORY_LABEL = {
   EXPIRE: "Quá hạn xác nhận",
 };
 
+function MoneyLine({ label, value, strong, accent }) {
+  return (
+    <View style={styles.moneyRow}>
+      <Text style={[strong ? styles.bodyStrong : styles.muted, styles.flex]}>
+        {label}
+      </Text>
+      <Text
+        style={[
+          strong ? styles.bodyStrong : styles.body,
+          accent && styles.accent,
+        ]}
+      >
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+// Giá cũ → giá ReHome đề xuất (chênh bao nhiêu) + nếu bán được ở giá này bạn thực nhận bao nhiêu.
+// Chỉ hiển thị: số lấy từ biên nhận mới (agreedPrice, commissionRateTerm1, floorPrice), không đổi luồng
+function PriceProposal({ oldPrice, receipt: r }) {
+  const price = Number(r.agreedPrice);
+  const diff = oldPrice != null ? price - Number(oldPrice) : null;
+  const rate = r.commissionRateTerm1;
+  const fee = rate != null ? Math.round(price * rate) : null;
+  return (
+    <View style={styles.proposal}>
+      {oldPrice != null ? (
+        <MoneyLine label="Giá kỳ trước" value={formatVnd(oldPrice)} />
+      ) : null}
+      <MoneyLine
+        strong
+        label="Giá ReHome đề xuất"
+        value={formatVnd(price)}
+        accent
+      />
+      {diff ? (
+        <Text style={[styles.caption, styles.right]}>
+          {diff > 0 ? "Cao hơn" : "Thấp hơn"} giá kỳ trước{" "}
+          {formatVnd(Math.abs(diff))}
+        </Text>
+      ) : null}
+      {fee != null ? (
+        <>
+          <View style={styles.thinDivider} />
+          <Text style={styles.caption}>Nếu bán được ở giá này</Text>
+          <MoneyLine
+            label={`Hoa hồng kỳ 1 · ${formatRate(rate)}`}
+            value={`− ${formatVnd(fee)}`}
+          />
+          <MoneyLine
+            strong
+            label="Bạn nhận về ví"
+            value={formatVnd(price - fee)}
+          />
+        </>
+      ) : null}
+      {r.floorPrice != null ? (
+        <Text style={styles.caption}>
+          Giá sàn {formatVnd(r.floorPrice)}: sau này bạn có thể giảm giá nhưng
+          không thấp hơn mức này.
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 // KG-12 · Ký gửi lại cuối kỳ: chờ ReHome đề xuất giá → xem & xác nhận biên nhận mới.
 // Thương lượng (đặc tả 27/11, FEATURES.reconsignNegotiation): đề xuất giá khác (tối đa n lần) hoặc
 // không đồng ý → nhận lại hàng miễn phí; mỗi đề xuất có hạn xác nhận
@@ -364,20 +431,7 @@ export default function ReconsignScreen() {
               </Text>
             ) : null}
             {r ? (
-              <KeyValueTable
-                rows={[
-                  { label: "Giá bán đề xuất", value: formatVnd(r.agreedPrice) },
-                  { label: "Giá sàn", value: formatVnd(r.floorPrice) },
-                  ...(r.commissionRateTerm1 != null
-                    ? [
-                        {
-                          label: "Hoa hồng kỳ 1",
-                          value: formatRate(r.commissionRateTerm1),
-                        },
-                      ]
-                    : []),
-                ]}
-              />
+              <PriceProposal oldPrice={product.currentPrice} receipt={r} />
             ) : receipt.isPending ? (
               <ActivityIndicator color={colors.primary} />
             ) : null}
@@ -538,4 +592,32 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   divider: { borderTopWidth: 1, borderTopColor: colors.neutral },
+  proposal: {
+    gap: spacing.xs,
+    padding: spacing.md,
+    borderRadius: radius.input,
+    backgroundColor: colors.surface,
+  },
+  moneyRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  bodyStrong: {
+    ...textStyles.body,
+    fontFamily: fonts.semibold,
+    color: colors.text,
+  },
+  accent: {
+    ...textStyles.heading,
+    fontFamily: fonts.bold,
+    color: colors.primary,
+  },
+  right: { textAlign: "right" },
+  thinDivider: {
+    height: 1,
+    marginVertical: spacing.xs,
+    backgroundColor: colors.neutral,
+  },
 });
