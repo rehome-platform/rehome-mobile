@@ -50,6 +50,8 @@ const toDetail = (r, o) => ({
   resolutionPhotoUrls: r.moderatorPhotoUrls ?? [],
   inspectionNote: r.conditionNote ?? null,
   orderNo: r.orderNo ?? o?.orderNo ?? null,
+  // Không tải được đơn → màn tự ẩn món / dòng tiền thay vì hiện "0 MÓN", ô tiền trống
+  orderLoaded: !!o,
   warehouseId: o?.warehouseId ?? null,
   warehouseName: o?.warehouseName ?? null,
   items: o?.items ?? [],
