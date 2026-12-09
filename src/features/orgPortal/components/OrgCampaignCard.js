@@ -12,7 +12,7 @@ import { closedLabel, isCampaignHidden } from "../utils/campaignRules";
 
 const URGENT_DAYS = 3; // còn ≤ 3 ngày → nhắc bằng màu cảnh báo
 
-// OC-01: thẻ chiến dịch của tổ chức — ảnh bìa · tên · nhãn trạng thái · hạn nhận · thanh thời gian.
+// OC-01: thẻ chiến dịch của tổ chức — ảnh bìa · tên · (nhãn Bị ẩn / Sắp bắt đầu) hạn nhận · thanh thời gian.
 // Cả thẻ bấm được (có mũi tên ›) → bỏ hàng nút "Xem" riêng (wireframe ghi "Mở"): chiếm 1/3 chiều cao thẻ mà
 // không thêm thông tin. Nhãn nằm dưới tên để tên dài không bị ép xuống 2–3 dòng.
 // Bỏ dòng "lượt thích · bình luận" của wireframe: chiến dịch không có số này (B1)
@@ -25,9 +25,10 @@ export function OrgCampaignCard({ campaign: c, onPress }) {
   const daysLeft = Math.max(0, campaignDaysLeft(c));
   const urgent = open && !notStarted && daysLeft <= URGENT_DAYS;
 
-  let tag = { text: "Đang nhận", tone: tones.success };
+  // Chip lọc phía trên đã nói "Đang diễn ra / Đã đóng" → nhãn "Đang nhận" / "Đã đóng" trên từng thẻ là lặp (và
+  // ép dòng hạn xuống 2 dòng). Chỉ gắn nhãn cho trường hợp đặc biệt cần chú ý
+  let tag = null;
   if (hidden) tag = { text: "Bị ẩn", tone: tones.danger };
-  else if (!open) tag = { text: "Đã đóng", tone: tones.neutral };
   else if (notStarted) tag = { text: "Sắp bắt đầu", tone: tones.info };
 
   let line;
@@ -50,7 +51,9 @@ export function OrgCampaignCard({ campaign: c, onPress }) {
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${campaignTitleOf(c)}, ${tag.text}, ${line}`}
+      accessibilityLabel={[campaignTitleOf(c), tag?.text, line]
+        .filter(Boolean)
+        .join(", ")}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       <View style={styles.thumb}>
@@ -65,14 +68,16 @@ export function OrgCampaignCard({ campaign: c, onPress }) {
           {campaignTitleOf(c)}
         </Text>
         <View style={styles.metaRow}>
-          <Text
-            style={[
-              styles.tag,
-              { color: tag.tone.fg, backgroundColor: tag.tone.bg },
-            ]}
-          >
-            {tag.text}
-          </Text>
+          {tag ? (
+            <Text
+              style={[
+                styles.tag,
+                { color: tag.tone.fg, backgroundColor: tag.tone.bg },
+              ]}
+            >
+              {tag.text}
+            </Text>
+          ) : null}
           <Text
             style={[
               styles.muted,
@@ -80,7 +85,7 @@ export function OrgCampaignCard({ campaign: c, onPress }) {
               urgent && styles.urgent,
               hidden && styles.hiddenText,
             ]}
-            numberOfLines={2}
+            numberOfLines={1}
           >
             {line}
           </Text>
