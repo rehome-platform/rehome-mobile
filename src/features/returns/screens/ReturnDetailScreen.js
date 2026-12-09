@@ -44,6 +44,7 @@ import { toDate } from "@/features/orders/utils/time";
 import {
   formatTimeLeft,
   ghnTrackingUrl,
+  GHN_PUBLIC_TRACKING,
 } from "@/features/orders/utils/orderRules";
 import { OrderItemRow } from "@/features/orders/components/OrderItemRow";
 import { useWallet } from "@/features/wallet/hooks/useWallet";
@@ -135,15 +136,17 @@ function ShipBackBox({ r }) {
           <View style={styles.flex}>
             <Text style={styles.muted}>Mã vận đơn GHN</Text>
             <Text style={styles.code}>{r.shipBackTrackingCode}</Text>
-            <Text
-              style={styles.link}
-              accessibilityRole="link"
-              onPress={() =>
-                Linking.openURL(ghnTrackingUrl(r.shipBackTrackingCode))
-              }
-            >
-              Theo dõi trên GHN
-            </Text>
+            {GHN_PUBLIC_TRACKING ? (
+              <Text
+                style={styles.link}
+                accessibilityRole="link"
+                onPress={() =>
+                  Linking.openURL(ghnTrackingUrl(r.shipBackTrackingCode))
+                }
+              >
+                Theo dõi trên GHN
+              </Text>
+            ) : null}
           </View>
           <Button
             title="Sao chép"

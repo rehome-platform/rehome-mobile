@@ -45,6 +45,7 @@ import {
   orderStepOf,
   wasRefunded,
   ghnTrackingUrl,
+  GHN_PUBLIC_TRACKING,
   returnDeadlineOf,
   trackingEventLabel,
 } from "../utils/orderRules";
@@ -245,7 +246,7 @@ export default function OrderDetailScreen() {
         onPress={confirmCancel}
       />
     );
-  } else if (shipping && order.ghnTrackingCode) {
+  } else if (GHN_PUBLIC_TRACKING && shipping && order.ghnTrackingCode) {
     footer = (
       <Button
         title="Xem trên GHN"
