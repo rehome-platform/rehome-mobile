@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -19,6 +20,8 @@ import { Button } from "@/components/ui/Button";
 import { ErrorBox } from "@/components/ui/ErrorBox";
 import { NoteBox } from "@/components/ui/NoteBox";
 import { RemoteImage } from "@/components/ui/RemoteImage";
+import { usePhotoViewer } from "@/components/ui/PhotoViewer";
+import { showToast } from "@/utils/toast";
 import { POST_LIMITS } from "@/constants/community";
 import {
   campaignTitleOf,
@@ -32,6 +35,8 @@ const goBack = (id) => () =>
   router.canGoBack()
     ? router.back()
     : router.replace(`/org/my-campaigns/${id}`);
+
+const COLLAPSED = 9; // số ảnh hiện trước khi bấm "Xem thêm"
 
 const PHOTO_KIND_LABEL = {
   COVER: "Ảnh bìa",
@@ -96,8 +101,11 @@ export default function CampaignSummaryScreen() {
   const summary = useCampaignSummary(c);
   const s = summary.data;
   const [picked, setPicked] = useState(null); // null = dùng ảnh chọn sẵn
+  const [showAll, setShowAll] = useState(false);
+  const { open: openPhoto, viewer } = usePhotoViewer();
   const { width } = useWindowDimensions();
-  const tile = (width - spacing.lg * 2 - spacing.sm * 2) / 3;
+  // Làm tròn xuống: số lẻ cộng dồn từng đẩy ảnh thứ 3 rớt xuống hàng → lưới chỉ còn 2 ảnh / hàng
+  const tile = Math.floor((width - spacing.lg * 2 - spacing.sm * 2) / 3);
 
   const header = <AppHeader title="Tổng kết chiến dịch" onBack={goBack(id)} />;
 
@@ -123,16 +131,46 @@ export default function CampaignSummaryScreen() {
     );
   }
 
-  const selected = picked ?? defaultPostPhotos(s);
-  const toggle = (url) =>
-    setPicked(
-      selected.includes(url)
-        ? selected.filter((u) => u !== url)
-        : selected.length < POST_LIMITS.MAX_PHOTOS
-          ? [...selected, url]
-          : selected,
-    );
+  const suggested = defaultPostPhotos(s);
+  const selected = picked ?? suggested;
+  const toggle = (url) => {
+    if (selected.includes(url))
+      return setPicked(selected.filter((u) => u !== url));
+    // Đủ ảnh mà bấm thêm: báo rõ thay vì im lặng (người dùng tưởng app đơ)
+    if (selected.length >= POST_LIMITS.MAX_PHOTOS)
+      return showToast(
+        `Tối đa ${POST_LIMITS.MAX_PHOTOS} ảnh — bỏ chọn một ảnh khác trước`,
+      );
+    setPicked([...selected, url]);
+  };
+  // Ảnh đồ vật (bìa, món ký gửi, qua quầy) lên trước; ảnh ghi chép (có thể có mặt người) xuống cuối
+  const photos = [
+    ...s.photos.filter((p) => p.kind !== "NOTE"),
+    ...s.photos.filter((p) => p.kind === "NOTE"),
+  ];
+  // Nhiều ảnh: hiện 9 ảnh đầu + ảnh đang chọn, còn lại bấm "Xem thêm"
+  const visible = showAll
+    ? photos
+    : photos.filter((p, i) => i < COLLAPSED || selected.includes(p.url));
+  const hiddenCount = photos.length - visible.length;
   const open = isCampaignOpen(c);
+  const kindWord = open ? "cập nhật" : "tổng kết";
+  // Lượt qua quầy / món ký gửi nằm trong danh sách lượt của từng kho → 1 kho thì mở thẳng, nhiều kho thì hỏi
+  const openDonations = () => {
+    const ws = c.warehouses ?? [];
+    const go = (w) =>
+      router.push({
+        pathname: "/org/my-campaigns/[id]/donations",
+        params: { id, warehouseId: w.id },
+      });
+    if (ws.length === 1) return go(ws[0]);
+    if (ws.length === 2)
+      return Alert.alert("Xem lượt quyên góp tại", undefined, [
+        ...ws.map((w) => ({ text: w.name, onPress: () => go(w) })),
+        { text: "Đóng", style: "cancel" },
+      ]);
+    router.push(`/org/my-campaigns/${id}`);
+  };
   const from = c.startTime ?? c.createdAt;
 
   const compose = () =>
@@ -147,7 +185,7 @@ export default function CampaignSummaryScreen() {
       padded={false}
       footer={
         <Button
-          title="Soạn bài tổng kết đăng Cộng đồng"
+          title={`Soạn bài ${kindWord} đăng Cộng đồng`}
           onPress={compose}
           disabled={!s.totalDonations}
         />
@@ -195,6 +233,7 @@ export default function CampaignSummaryScreen() {
           verified
           count={s.direct.total}
           sub={pickupSub(s.direct)}
+          onPress={s.direct.total ? openDonations : null}
         />
         <SourceCard
           icon="shirt-outline"
@@ -202,6 +241,7 @@ export default function CampaignSummaryScreen() {
           verified
           count={s.consigned.total}
           sub={pickupSub(s.consigned)}
+          onPress={s.consigned.total ? openDonations : null}
         />
         {c.receiveAtOwnAddress ? (
           <SourceCard
@@ -215,21 +255,40 @@ export default function CampaignSummaryScreen() {
           />
         ) : null}
 
-        {s.photos.length ? (
+        {photos.length ? (
           <>
-            <Text style={styles.sectionTitle}>
-              ẢNH ĐĂNG KÈM · {selected.length}/{POST_LIMITS.MAX_PHOTOS}
+            <View style={styles.photoHead}>
+              <Text style={[styles.sectionTitle, styles.flex]}>
+                ẢNH ĐĂNG KÈM · {selected.length}/{POST_LIMITS.MAX_PHOTOS}
+              </Text>
+              <Text
+                style={styles.link}
+                accessibilityRole="button"
+                onPress={() => setPicked(selected.length ? [] : suggested)}
+              >
+                {selected.length ? "Bỏ chọn tất cả" : "Chọn gợi ý"}
+              </Text>
+            </View>
+            <Text style={styles.caption}>
+              Bấm để chọn / bỏ ảnh · nhấn giữ để xem ảnh to
             </Text>
             <View style={styles.grid}>
-              {s.photos.map((p) => {
+              {visible.map((p) => {
                 const on = selected.includes(p.url);
                 return (
                   <Pressable
                     key={p.url}
                     onPress={() => toggle(p.url)}
+                    onLongPress={() =>
+                      openPhoto(
+                        photos.map((x) => x.url),
+                        photos.indexOf(p),
+                      )
+                    }
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: on }}
                     accessibilityLabel={PHOTO_KIND_LABEL[p.kind]}
+                    accessibilityHint="Nhấn giữ để xem ảnh to"
                     style={[
                       styles.photo,
                       { width: tile, height: tile },
@@ -256,15 +315,23 @@ export default function CampaignSummaryScreen() {
                 );
               })}
             </View>
+            {hiddenCount > 0 || showAll ? (
+              <Button
+                title={showAll ? "Thu gọn" : `Xem thêm ${hiddenCount} ảnh`}
+                variant="text"
+                onPress={() => setShowAll(!showAll)}
+              />
+            ) : null}
           </>
         ) : null}
 
         <NoteBox>
           Bài đăng không ghi tên người quyên góp. Ảnh ghi chép có thể có mặt
-          người tặng nên không chọn sẵn — chỉ chọn khi họ đã đồng ý. Bạn sửa
-          được nội dung trước khi đăng.
+          người tặng nên không chọn sẵn — chỉ chọn khi họ đã đồng ý. Ở bước sau
+          bạn vẫn sửa được nội dung và ảnh trước khi đăng.
         </NoteBox>
       </ScrollView>
+      {viewer}
     </Screen>
   );
 }
@@ -282,6 +349,13 @@ const styles = StyleSheet.create({
     ...textStyles.body,
     fontFamily: fonts.semibold,
     color: colors.text,
+  },
+  photoHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  link: {
+    marginTop: spacing.sm,
+    ...textStyles.caption,
+    fontFamily: fonts.semibold,
+    color: colors.accent,
   },
   sectionTitle: {
     marginTop: spacing.sm,
