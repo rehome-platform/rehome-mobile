@@ -30,7 +30,9 @@ const postExcerpt = (text) => {
     .map((l) => l.trim())
     .filter(Boolean)
     .join(" · ");
-  if (raw.length < POST_EXCERPT_LENGTH) return oneLine;
+  // Ngắn (không bị cắt) hoặc BE đã tự thêm "…" (sau khi BE sửa) → giữ nguyên, không cắt thêm chữ
+  if (raw.length < POST_EXCERPT_LENGTH || /(…|\.\.\.)$/.test(oneLine))
+    return oneLine;
   const cut = oneLine.replace(/\s*\S*$/, ""); // bỏ chữ cuối có thể bị cắt dở
   return `${(cut || oneLine).replace(/[\s·,:;-]+$/, "")}…`;
 };
