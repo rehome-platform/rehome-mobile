@@ -19,9 +19,10 @@ const TITLE = {
   [N.FOLLOWED_ORG_POST]: "Tổ chức bạn theo dõi có bài viết mới",
 };
 
-// Thông báo "có bài viết mới": BE lấy 80 ký tự đầu của bài (substring, CommunityPostServiceImpl
-// POST_NOTIFICATION_BODY_LENGTH) → cắt giữa chữ, không có "…", còn giữ dòng trống ("…\n\nChiến").
-// Gộp xuống dòng thành " · ", cắt lùi về hết từ gần nhất rồi thêm "…" để đọc như đoạn trích
+// Thông báo "có bài viết mới" (CommunityPostServiceImpl, POST_NOTIFICATION_BODY_LENGTH = 80):
+// - BE mới (03aedc8, 09/12): notificationPreview đã gộp dòng thành " · ", cắt theo từ, thêm "…" → giữ nguyên.
+//   Dấu hiệu: không còn ký tự xuống dòng (bài dài đúng 80 ký tự thì BE trả nguyên, không có "…").
+// - Thông báo cũ (substring 80 ký tự): cắt giữa chữ, không "…", còn dòng trống ("…\n\nChiến") → app tự làm gọn
 const POST_EXCERPT_LENGTH = 80;
 const postExcerpt = (text) => {
   const raw = text ?? "";
@@ -30,9 +31,8 @@ const postExcerpt = (text) => {
     .map((l) => l.trim())
     .filter(Boolean)
     .join(" · ");
-  // Ngắn (không bị cắt) hoặc BE đã tự thêm "…" (sau khi BE sửa) → giữ nguyên, không cắt thêm chữ
-  if (raw.length < POST_EXCERPT_LENGTH || /(…|\.\.\.)$/.test(oneLine))
-    return oneLine;
+  // Bản BE mới (không còn xuống dòng) hoặc bài ngắn không bị cắt → giữ nguyên, không cắt thêm chữ
+  if (!/\n/.test(raw) || raw.length < POST_EXCERPT_LENGTH) return oneLine;
   const cut = oneLine.replace(/\s*\S*$/, ""); // bỏ chữ cuối có thể bị cắt dở
   return `${(cut || oneLine).replace(/[\s·,:;-]+$/, "")}…`;
 };
