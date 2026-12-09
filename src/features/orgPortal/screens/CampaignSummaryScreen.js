@@ -1,7 +1,6 @@
 import { useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -19,6 +18,7 @@ import { AppHeader } from "@/components/ui/AppHeader";
 import { Button } from "@/components/ui/Button";
 import { ErrorBox } from "@/components/ui/ErrorBox";
 import { NoteBox } from "@/components/ui/NoteBox";
+import { ActionSheet } from "@/components/ui/ActionSheet";
 import { RemoteImage } from "@/components/ui/RemoteImage";
 import { usePhotoViewer } from "@/components/ui/PhotoViewer";
 import { showToast } from "@/utils/toast";
@@ -102,6 +102,7 @@ export default function CampaignSummaryScreen() {
   const s = summary.data;
   const [picked, setPicked] = useState(null); // null = dùng ảnh chọn sẵn
   const [showAll, setShowAll] = useState(false);
+  const [pickWarehouse, setPickWarehouse] = useState(false);
   const { open: openPhoto, viewer } = usePhotoViewer();
   const { width } = useWindowDimensions();
   // Làm tròn xuống: số lẻ cộng dồn từng đẩy ảnh thứ 3 rớt xuống hàng → lưới chỉ còn 2 ảnh / hàng
@@ -155,22 +156,18 @@ export default function CampaignSummaryScreen() {
   const hiddenCount = photos.length - visible.length;
   const open = isCampaignOpen(c);
   const kindWord = open ? "cập nhật" : "tổng kết";
-  // Lượt qua quầy / món ký gửi nằm trong danh sách lượt của từng kho → 1 kho thì mở thẳng, nhiều kho thì hỏi
-  const openDonations = () => {
-    const ws = c.warehouses ?? [];
-    const go = (w) =>
-      router.push({
-        pathname: "/org/my-campaigns/[id]/donations",
-        params: { id, warehouseId: w.id },
-      });
-    if (ws.length === 1) return go(ws[0]);
-    if (ws.length === 2)
-      return Alert.alert("Xem lượt quyên góp tại", undefined, [
-        ...ws.map((w) => ({ text: w.name, onPress: () => go(w) })),
-        { text: "Đóng", style: "cancel" },
-      ]);
-    router.push(`/org/my-campaigns/${id}`);
-  };
+  // Lượt qua quầy / món ký gửi nằm trong danh sách lượt của từng kho → 1 kho thì mở thẳng, nhiều kho thì
+  // mở bảng chọn kho (ActionSheet — thay Alert xám chữ IN HOA của Android)
+  const warehouses = c.warehouses ?? [];
+  const goDonations = (w) =>
+    router.push({
+      pathname: "/org/my-campaigns/[id]/donations",
+      params: { id, warehouseId: w.id },
+    });
+  const openDonations = () =>
+    warehouses.length === 1
+      ? goDonations(warehouses[0])
+      : setPickWarehouse(true);
   const from = c.startTime ?? c.createdAt;
 
   const compose = () =>
@@ -330,6 +327,19 @@ export default function CampaignSummaryScreen() {
         </NoteBox>
       </ScrollView>
       {viewer}
+      <ActionSheet
+        visible={pickWarehouse}
+        title="Xem lượt quyên góp tại"
+        description="Lượt gửi qua quầy và món ký gửi được ghi theo từng điểm ký gửi."
+        options={warehouses.map((w) => ({
+          key: w.id,
+          icon: "storefront-outline",
+          label: w.name,
+          description: w.address,
+          onPress: () => goDonations(w),
+        }))}
+        onClose={() => setPickWarehouse(false)}
+      />
     </Screen>
   );
 }
