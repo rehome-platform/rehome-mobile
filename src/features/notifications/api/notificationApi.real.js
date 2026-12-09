@@ -19,11 +19,30 @@ const TITLE = {
   [N.FOLLOWED_ORG_POST]: "Tổ chức bạn theo dõi có bài viết mới",
 };
 
+// Thông báo "có bài viết mới": BE lấy 80 ký tự đầu của bài (substring, CommunityPostServiceImpl
+// POST_NOTIFICATION_BODY_LENGTH) → cắt giữa chữ, không có "…", còn giữ dòng trống ("…\n\nChiến").
+// Gộp xuống dòng thành " · ", cắt lùi về hết từ gần nhất rồi thêm "…" để đọc như đoạn trích
+const POST_EXCERPT_LENGTH = 80;
+const postExcerpt = (text) => {
+  const raw = text ?? "";
+  const oneLine = raw
+    .split(/\n+/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .join(" · ");
+  if (raw.length < POST_EXCERPT_LENGTH) return oneLine;
+  const cut = oneLine.replace(/\s*\S*$/, ""); // bỏ chữ cuối có thể bị cắt dở
+  return `${(cut || oneLine).replace(/[\s·,:;-]+$/, "")}…`;
+};
+
 const toNotification = (n) => ({
   id: n.id,
   type: n.type,
   title: n.title || TITLE[n.type] || "Thông báo",
-  body: tidyMessage(n.message),
+  body:
+    n.type === N.FOLLOWED_ORG_POST
+      ? postExcerpt(tidyMessage(n.message))
+      : tidyMessage(n.message),
   isRead: !!n.isRead,
   createdAt: n.createdAt,
   targetType: n.targetType ?? null,
