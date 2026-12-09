@@ -31,27 +31,29 @@ import { PhotoThumbs } from "@/features/returns/components/PhotoThumbs";
 
 // OC-08 xem lại · Note quyên góp đã ghi của một chiến dịch (nhận tại địa chỉ riêng), mới nhất trước.
 // Chiến dịch đã đóng vẫn xem được, chỉ ẩn "Thêm ghi chép". Ghi chép chỉ để tổ chức tự ghi nhớ — không sửa / xoá
-// Thẻ: vòng chữ cái đầu (ẩn danh → icon người) · tên + giờ · nội dung đồ đã nhận
+// Thẻ: vòng chữ cái đầu (ẩn danh → icon người) · tên / giờ · nội dung đồ đã nhận + ảnh (full chiều ngang thẻ)
 // onMenu: chiến dịch còn mở → nút ⋯ (Sửa / Xoá). Đã đóng thì khoá để số liệu bài tổng kết không bị lệch
 function NoteCard({ item, onMenu }) {
   const name = item.isAnonymous ? "Ẩn danh" : item.donorName;
   return (
     <View style={styles.card}>
-      <View style={[styles.avatar, item.isAnonymous && styles.avatarAnon]}>
-        {item.isAnonymous ? (
-          <Ionicons
-            name="person-outline"
-            size={18}
-            color={colors.textSecondary}
-          />
-        ) : (
-          <Text style={styles.avatarText}>
-            {(name ?? "?").trim().split(/\s+/).pop()?.[0]?.toUpperCase() ?? "?"}
-          </Text>
-        )}
-      </View>
-      <View style={styles.cardBody}>
-        <View style={styles.cardHead}>
+      {/* Đầu thẻ kiểu bài đăng: vòng chữ · tên / giờ (2 dòng) · ⋯. Trước đây giờ nằm giữa hàng tên nên lơ lửng */}
+      <View style={styles.cardHead}>
+        <View style={[styles.avatar, item.isAnonymous && styles.avatarAnon]}>
+          {item.isAnonymous ? (
+            <Ionicons
+              name="person-outline"
+              size={18}
+              color={colors.textSecondary}
+            />
+          ) : (
+            <Text style={styles.avatarText}>
+              {(name ?? "?").trim().split(/s+/).pop()?.[0]?.toUpperCase() ??
+                "?"}
+            </Text>
+          )}
+        </View>
+        <View style={styles.flex}>
           <Text
             style={[styles.donor, item.isAnonymous && styles.anon]}
             numberOfLines={1}
@@ -62,34 +64,31 @@ function NoteCard({ item, onMenu }) {
             {dayjs(item.createdAt).format("HH:mm · DD/MM/YYYY")}
             {item.updatedAt ? " · đã sửa" : ""}
           </Text>
-          {onMenu ? (
-            <Pressable
-              onPress={() => onMenu(item)}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel="Sửa hoặc xoá ghi chép"
-            >
-              <Ionicons
-                name="ellipsis-horizontal"
-                size={18}
-                color={colors.textSecondary}
-              />
-            </Pressable>
-          ) : null}
         </View>
-        {item.note ? (
-          <Text style={styles.note}>{item.note}</Text>
-        ) : (
-          !item.photoUrls?.length && (
-            <Text style={styles.noNote}>Không ghi thêm gì</Text>
-          )
-        )}
-        {item.photoUrls?.length ? (
-          <View style={styles.photos}>
-            <PhotoThumbs urls={item.photoUrls} />
-          </View>
+        {onMenu ? (
+          <Pressable
+            onPress={() => onMenu(item)}
+            hitSlop={10}
+            style={styles.menu}
+            accessibilityRole="button"
+            accessibilityLabel="Sửa hoặc xoá ghi chép"
+          >
+            <Ionicons
+              name="ellipsis-horizontal"
+              size={20}
+              color={colors.textSecondary}
+            />
+          </Pressable>
         ) : null}
       </View>
+      {item.note ? (
+        <Text style={styles.note}>{item.note}</Text>
+      ) : (
+        !item.photoUrls?.length && (
+          <Text style={styles.noNote}>Không ghi thêm gì</Text>
+        )
+      )}
+      {item.photoUrls?.length ? <PhotoThumbs urls={item.photoUrls} /> : null}
     </View>
   );
 }
@@ -229,35 +228,28 @@ const styles = StyleSheet.create({
   list: { flexGrow: 1, padding: spacing.lg },
   gap: { height: spacing.md },
   card: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.md,
+    gap: spacing.sm,
     padding: spacing.md,
     borderWidth: 1,
     borderColor: colors.neutral,
     borderRadius: radius.card,
     backgroundColor: colors.surface,
   },
+  cardHead: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  flex: { flex: 1 },
+  menu: { alignSelf: "flex-start", padding: spacing.xs },
   avatar: {
-    width: 36,
-    height: 36,
+    width: 40,
+    height: 40,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 18,
+    borderRadius: 20,
     backgroundColor: colors.highlight,
   },
   avatarAnon: { backgroundColor: colors.background },
   avatarText: {
-    ...textStyles.body,
-    fontFamily: fonts.semibold,
+    ...textStyles.heading,
     color: colors.primary,
-  },
-  cardBody: { flex: 1, gap: 2 },
-  cardHead: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.sm,
   },
   donor: {
     flexShrink: 1,
@@ -268,7 +260,6 @@ const styles = StyleSheet.create({
   anon: { fontStyle: "italic", color: colors.textSecondary },
   time: { ...textStyles.caption, color: colors.textSecondary },
   note: { ...textStyles.body, color: colors.text },
-  photos: { marginTop: spacing.sm },
   noNote: {
     ...textStyles.caption,
     fontStyle: "italic",

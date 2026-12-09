@@ -270,11 +270,15 @@ export default function CampaignSummaryScreen() {
               </Text>
             </View>
             <Text style={styles.caption}>
-              Bấm để chọn / bỏ ảnh · nhấn giữ để xem ảnh to
+              Chạm để chọn · giữ để xem ảnh to
+              {photos.some((p) => p.kind === "NOTE")
+                ? ". Ảnh ghi chép không chọn sẵn vì có thể có mặt người tặng."
+                : ""}
             </Text>
             <View style={styles.grid}>
               {visible.map((p) => {
-                const on = selected.includes(p.url);
+                const order = selected.indexOf(p.url) + 1; // thứ tự ảnh trong bài
+                const on = order > 0;
                 return (
                   <Pressable
                     key={p.url}
@@ -302,14 +306,9 @@ export default function CampaignSummaryScreen() {
                     <Text style={styles.photoKind}>
                       {PHOTO_KIND_LABEL[p.kind]}
                     </Text>
+                    {/* Đã chọn → số thứ tự (ảnh 1 là ảnh lớn đầu bài); chưa chọn → vòng trắng rỗng */}
                     <View style={[styles.check, on && styles.checkOn]}>
-                      {on ? (
-                        <Ionicons
-                          name="checkmark"
-                          size={14}
-                          color={colors.onPrimary}
-                        />
-                      ) : null}
+                      {on ? <Text style={styles.checkNo}>{order}</Text> : null}
                     </View>
                   </Pressable>
                 );
@@ -326,9 +325,8 @@ export default function CampaignSummaryScreen() {
         ) : null}
 
         <NoteBox>
-          Bài đăng không ghi tên người quyên góp. Ảnh ghi chép có thể có mặt
-          người tặng nên không chọn sẵn — chỉ chọn khi họ đã đồng ý. Ở bước sau
-          bạn vẫn sửa được nội dung và ảnh trước khi đăng.
+          Bài đăng không ghi tên người quyên góp. Bước sau vẫn sửa được nội dung
+          và ảnh.
         </NoteBox>
       </ScrollView>
       {viewer}
@@ -425,7 +423,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   photo: {
     overflow: "hidden",
-    borderWidth: 2,
+    borderWidth: 3,
     borderColor: colors.surface,
     borderRadius: radius.input,
     backgroundColor: colors.neutral,
@@ -454,7 +452,12 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.onPrimary,
     borderRadius: 11,
-    backgroundColor: colors.overlay,
+    backgroundColor: colors.overlay, // nền tối mờ để vòng trắng vẫn thấy trên ảnh sáng
   },
-  checkOn: { borderColor: colors.primary, backgroundColor: colors.primary },
+  checkOn: { borderColor: colors.onPrimary, backgroundColor: colors.primary },
+  checkNo: {
+    ...textStyles.label,
+    fontFamily: fonts.bold,
+    color: colors.onPrimary,
+  },
 });
