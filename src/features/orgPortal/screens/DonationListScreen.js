@@ -453,12 +453,8 @@ const styles = StyleSheet.create({
     ...textStyles.caption,
     color: colors.text,
   },
-  noteBox: {
-    gap: 2,
-    padding: spacing.sm,
-    borderRadius: radius.input,
-    backgroundColor: colors.background,
-  },
+  // Không đóng khung: thẻ "Đã xong" cũng nền background nên khung bị chìm, trông như thụt lề
+  noteBox: { gap: 2 },
   noteLabel: { ...textStyles.caption, color: colors.textSecondary },
   note: { ...textStyles.body, color: colors.text },
   flex: { flex: 1 },

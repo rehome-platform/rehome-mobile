@@ -1,7 +1,10 @@
 import dayjs from "dayjs";
 import { DONATION_SOURCE, DONATION_STATUS } from "@/constants/donation";
 import { POST_LIMITS } from "@/constants/community";
-import { campaignTitleOf } from "@/features/community/utils/communityRules";
+import {
+  campaignTitleOf,
+  isCampaignOpen,
+} from "@/features/community/utils/communityRules";
 import { donationContent } from "./donationNote";
 
 // Tổng kết chiến dịch (OC-09) theo 3 hướng nhận đồ, ĐẾM THEO LƯỢT (đã chốt 08/12: không đếm số món).
@@ -94,25 +97,41 @@ const fmtDate = (v) => (v ? dayjs(v).format("DD/MM/YYYY") : null);
 export function summaryPostContent(campaign, s, orgName) {
   const from = fmtDate(campaign?.startTime ?? campaign?.createdAt);
   const to = fmtDate(campaign?.endTime);
+  const open = isCampaignOpen(campaign);
+  const title = campaign ? campaignTitleOf(campaign) : "";
+  const pending = s.direct.pendingPickup + s.consigned.pendingPickup;
+  // Nhóm theo nguồn số liệu: ReHome xác nhận (quầy + món ký gửi) tách khỏi phần tổ chức tự ghi
+  const verified = [
+    s.direct.total ? `• ${s.direct.total} lượt gửi qua quầy ReHome` : null,
+    s.consigned.total
+      ? `• ${s.consigned.total} món ký gửi được chủ món quyên góp`
+      : null,
+  ].filter(Boolean);
   const lines = [
-    `TỔNG KẾT CHIẾN DỊCH "${campaign ? campaignTitleOf(campaign) : ""}"`,
+    // Còn mở → bài cập nhật (số liệu tính đến hôm nay); đã đóng → bài tổng kết
+    open
+      ? `CẬP NHẬT CHIẾN DỊCH "${title}" (tính đến ${dayjs().format("DD/MM/YYYY")})`
+      : `TỔNG KẾT CHIẾN DỊCH "${title}"`,
     from && to ? `Thời gian: ${from} – ${to}` : null,
     "",
-    `Chiến dịch đã nhận ${s.totalDonations} lượt quyên góp:`,
-    s.direct.total
-      ? `• ${s.direct.total} lượt gửi qua quầy ReHome (ReHome xác nhận)`
-      : null,
-    s.consigned.total
-      ? `• ${s.consigned.total} món ký gửi được chủ món quyên góp (ReHome xác nhận)`
-      : null,
-    s.ownAddress.total
-      ? `• ${s.ownAddress.total} lượt mang đồ tới trực tiếp ${orgName ?? "tổ chức"} (tổ chức tự ghi nhận)`
-      : null,
-    s.direct.pendingPickup + s.consigned.pendingPickup
-      ? `(${s.direct.pendingPickup + s.consigned.pendingPickup} lượt đang chờ tổ chức tới nhận tại điểm ký gửi)`
+    `${open ? "Đến nay chiến dịch đã nhận" : "Chiến dịch đã nhận"} ${s.totalDonations} lượt quyên góp.`,
+    ...(verified.length
+      ? ["", `✓ ReHome xác nhận (${s.verifiedCount} lượt):`, ...verified]
+      : []),
+    ...(s.ownAddress.total
+      ? [
+          "",
+          `Tổ chức tự ghi nhận (${s.ownAddress.total} lượt):`,
+          `• ${s.ownAddress.total} lượt mang đồ tới trực tiếp ${orgName ?? "tổ chức"}`,
+        ]
+      : []),
+    pending
+      ? `\n(${pending} lượt đang chờ tổ chức tới nhận tại điểm ký gửi ReHome)`
       : null,
     "",
-    "Cảm ơn tất cả mọi người đã chung tay. Đồ quyên góp sẽ được trao tận tay người cần.",
+    open
+      ? "Chiến dịch vẫn đang nhận đồ — cảm ơn mọi người đã chung tay!"
+      : "Cảm ơn tất cả mọi người đã chung tay. Đồ quyên góp sẽ được trao tận tay người cần.",
   ];
   return lines
     .filter((l) => l !== null)

@@ -19,7 +19,10 @@ import {
 import { PostForm } from "@/features/orgPortal/components/PostForm";
 import { isPostRemoved } from "@/features/orgPortal/components/OrgPostCard";
 import { useAuthStore } from "@/stores/authStore";
-import { isCampaignOpen } from "@/features/community/utils/communityRules";
+import {
+  campaignTitleOf,
+  isCampaignOpen,
+} from "@/features/community/utils/communityRules";
 import { useMyCampaign } from "@/features/orgPortal/hooks/useMyCampaign";
 import { useCampaignSummary } from "@/features/orgPortal/hooks/useCampaignSummary";
 import { summaryPostContent } from "@/features/orgPortal/utils/campaignSummary";
@@ -47,6 +50,7 @@ function PostEditor({
   mutation,
   done,
   prefilled = false,
+  lockedCampaignTitle,
 }) {
   const {
     control,
@@ -116,7 +120,11 @@ function PostEditor({
       {mutation.isError && !isContentViolation(mutation.error) ? (
         <ErrorBox message={mutation.error.message} />
       ) : null}
-      <PostForm control={control} errors={errors} />
+      <PostForm
+        control={control}
+        errors={errors}
+        lockedCampaignTitle={lockedCampaignTitle}
+      />
     </Screen>
   );
 }
@@ -143,7 +151,7 @@ function SummaryPost({ campaignId, photos }) {
     );
   return (
     <PostEditor
-      title="Đăng bài tổng kết"
+      title={isCampaignOpen(c) ? "Đăng bài cập nhật" : "Đăng bài tổng kết"}
       submitTitle="Đăng bài"
       defaultValues={{
         content: summaryPostContent(c, summary.data, orgName),
@@ -154,6 +162,7 @@ function SummaryPost({ campaignId, photos }) {
       mutation={create}
       done="Đã đăng bài tổng kết"
       prefilled
+      lockedCampaignTitle={campaignTitleOf(c)}
     />
   );
 }
