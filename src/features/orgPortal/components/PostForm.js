@@ -13,7 +13,12 @@ const NO_CAMPAIGN = "__none__"; // SelectField cần value là chuỗi → form 
 // Ô nhập dùng chung OB-02 (đăng) và OB-03 (sửa). Màn hình giữ useForm + nút.
 // "Gắn với chiến dịch" chỉ liệt kê chiến dịch đang diễn ra; bài đang gắn chiến dịch đã đóng thì vẫn giữ lựa chọn đó
 // lockedCampaignTitle: bài tổng kết — chiến dịch cố định (bài tổng kết chiến dịch A mà gắn chiến dịch B là sai)
-export function PostForm({ control, errors, lockedCampaignTitle }) {
+export function PostForm({
+  control,
+  errors,
+  lockedCampaignTitle,
+  lockedKind = "tổng kết",
+}) {
   const content = useWatch({ control, name: "content" });
   const campaigns = useMyCampaigns();
   const current = useWatch({ control, name: "campaignId" });
@@ -83,8 +88,8 @@ export function PostForm({ control, errors, lockedCampaignTitle }) {
             />
           </View>
           <Text style={styles.helper}>
-            Bài tổng kết luôn gắn với chiến dịch được tổng kết, hiện nhãn chiến
-            dịch trên Cộng đồng.
+            Bài {lockedKind} soạn từ chiến dịch này nên luôn gắn với nó — không
+            đổi được. Trên Cộng đồng bài hiện kèm nhãn chiến dịch.
           </Text>
         </View>
       ) : (

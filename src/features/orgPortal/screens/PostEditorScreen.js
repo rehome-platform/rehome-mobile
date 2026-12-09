@@ -51,6 +51,7 @@ function PostEditor({
   done,
   prefilled = false,
   lockedCampaignTitle,
+  lockedKind,
 }) {
   const {
     control,
@@ -124,6 +125,7 @@ function PostEditor({
         control={control}
         errors={errors}
         lockedCampaignTitle={lockedCampaignTitle}
+        lockedKind={lockedKind}
       />
     </Screen>
   );
@@ -141,7 +143,7 @@ function SummaryPost({ campaignId, photos }) {
   const c = campaign.data;
   if (!c || !summary.data)
     return (
-      <Screen header={<AppHeader title="Đăng bài tổng kết" onBack={leave} />}>
+      <Screen header={<AppHeader title="Soạn bài" onBack={leave} />}>
         {campaign.error || summary.error ? (
           <ErrorBox message={(campaign.error ?? summary.error).message} />
         ) : (
@@ -149,9 +151,11 @@ function SummaryPost({ campaignId, photos }) {
         )}
       </Screen>
     );
+  // Chiến dịch còn mở → bài cập nhật; đã đóng → bài tổng kết (tiêu đề, toast, ghi chú dùng chung 1 chữ)
+  const kind = isCampaignOpen(c) ? "cập nhật" : "tổng kết";
   return (
     <PostEditor
-      title={isCampaignOpen(c) ? "Đăng bài cập nhật" : "Đăng bài tổng kết"}
+      title={`Đăng bài ${kind}`}
       submitTitle="Đăng bài"
       defaultValues={{
         content: summaryPostContent(c, summary.data, orgName),
@@ -160,9 +164,10 @@ function SummaryPost({ campaignId, photos }) {
           isCampaignOpen(c) || ATTACH_CLOSED_CAMPAIGN ? campaignId : null,
       }}
       mutation={create}
-      done="Đã đăng bài tổng kết"
+      done={`Đã đăng bài ${kind}`}
       prefilled
       lockedCampaignTitle={campaignTitleOf(c)}
+      lockedKind={kind}
     />
   );
 }
