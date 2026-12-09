@@ -24,6 +24,7 @@ import { toDate } from "../utils/time";
 import {
   formatEventTime,
   ghnTrackingUrl,
+  GHN_PUBLIC_TRACKING,
   trackingEventLabel as eventLabel,
 } from "../utils/orderRules";
 
@@ -70,7 +71,28 @@ export default function TrackingScreen() {
   const delivered =
     DONE_STATUSES.includes(t.status ?? order.data?.status) ||
     latest?.status?.toLowerCase() === "delivered";
-  const deliveredAt = t.deliveredAt ?? (delivered ? latest?.timestamp : null);
+  const deliveredAt =
+    t.deliveredAt ??
+    order.data?.deliveredAt ??
+    (delivered ? latest?.timestamp : null);
+  // GHN (sandbox) không gửi mốc nào → dựng hành trình từ các mốc ReHome đã ghi trên đơn, thay vì để trống
+  // "Chưa có cập nhật" ngay dưới dòng "Đã giao thành công" (mâu thuẫn)
+  const o = order.data ?? {};
+  const fallback = events.length
+    ? []
+    : [
+        o.completedAt && { label: "Đơn hoàn thành", at: o.completedAt },
+        deliveredAt && { label: "Giao hàng thành công", at: deliveredAt },
+        o.paidAt && { label: "Đã thanh toán", at: o.paidAt },
+        o.createdAt && { label: "Đặt hàng", at: o.createdAt },
+      ].filter(Boolean);
+  const timeline = events.length
+    ? events.map((e) => ({
+        label: eventLabel(e),
+        at: e.timestamp,
+        location: e.location,
+      }))
+    : fallback;
 
   const copyCode = async () => {
     await Clipboard.setStringAsync(code);
@@ -81,11 +103,11 @@ export default function TrackingScreen() {
     <View style={styles.footerRow}>
       <Button
         title="Xem chi tiết đơn"
-        variant="secondary"
+        variant={GHN_PUBLIC_TRACKING && code ? "secondary" : "primary"}
         onPress={() => router.replace(`/orders/${id}`)}
         style={styles.flex}
       />
-      {code ? (
+      {GHN_PUBLIC_TRACKING && code ? (
         <Button
           title="Xem trên GHN"
           onPress={() => Linking.openURL(ghnTrackingUrl(code))}
@@ -104,19 +126,7 @@ export default function TrackingScreen() {
       contentStyle={styles.content}
     >
       <View style={styles.top}>
-        <View style={styles.topRow}>
-          <Text style={styles.orderNo}>Đơn {order.data?.orderNo}</Text>
-          {code ? (
-            <Pressable
-              onPress={copyCode}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Sao chép mã vận đơn"
-            >
-              <Text style={styles.code}>GHN · {code}</Text>
-            </Pressable>
-          ) : null}
-        </View>
+        <Text style={styles.orderNo}>Đơn {order.data?.orderNo}</Text>
         {delivered ? (
           // Đã giao → nói kết quả, không còn "Dự kiến giao" (dễ hiểu nhầm là chưa tới)
           <View style={styles.doneRow}>
@@ -143,6 +153,25 @@ export default function TrackingScreen() {
         )}
       </View>
 
+      {code ? (
+        // Mã vận đơn tách hàng riêng: mã GHN dài (vd. LOCAL-DEMO-ORDER-…) từng tràn ra ngoài màn hình
+        <Pressable
+          onPress={copyCode}
+          accessibilityRole="button"
+          accessibilityLabel={`Mã vận đơn GHN ${code}, bấm để sao chép`}
+          style={({ pressed }) => [styles.codeBox, pressed && styles.pressed]}
+        >
+          <Ionicons name="cube-outline" size={20} color={colors.accent} />
+          <View style={styles.flex}>
+            <Text style={styles.muted}>Mã vận đơn · Giao Hàng Nhanh</Text>
+            <Text style={styles.code} numberOfLines={1} ellipsizeMode="middle">
+              {code}
+            </Text>
+          </View>
+          <Ionicons name="copy-outline" size={18} color={colors.accent} />
+        </Pressable>
+      ) : null}
+
       {t.hasIssue ? (
         <View style={styles.issue}>
           <Text style={styles.issueTitle}>Đơn này đang có vấn đề</Text>
@@ -153,12 +182,13 @@ export default function TrackingScreen() {
         </View>
       ) : null}
 
-      {events.length ? (
+      {timeline.length ? (
         <View>
-          {events.map((e, i) => {
-            const last = i === events.length - 1;
+          <Text style={styles.section}>HÀNH TRÌNH ĐƠN HÀNG</Text>
+          {timeline.map((e, i) => {
+            const last = i === timeline.length - 1;
             return (
-              <View key={`${e.timestamp}-${i}`} style={styles.event}>
+              <View key={`${e.at}-${i}`} style={styles.event}>
                 <View style={styles.rail}>
                   {/* Mốc mới nhất: chấm xanh có viền sáng; mốc cũ: chấm xám (như Shopee / GHN) */}
                   <View style={[styles.dot, i === 0 && styles.dotNow]} />
@@ -167,11 +197,9 @@ export default function TrackingScreen() {
                 <View style={styles.eventBody}>
                   <View style={styles.eventHead}>
                     <Text style={[styles.eventTitle, i === 0 && styles.strong]}>
-                      {eventLabel(e)}
+                      {e.label}
                     </Text>
-                    <Text style={styles.muted}>
-                      {formatEventTime(e.timestamp)}
-                    </Text>
+                    <Text style={styles.muted}>{formatEventTime(e.at)}</Text>
                   </View>
                   {e.location ? (
                     <Text style={styles.muted}>{e.location}</Text>
@@ -186,8 +214,9 @@ export default function TrackingScreen() {
       )}
 
       <NoteBox>
-        Hành trình do GHN cập nhật. Kéo xuống để tải lại, hoặc bấm "Xem trên
-        GHN" để xem chi tiết hơn.
+        {events.length
+          ? "Hành trình do GHN cập nhật. Kéo xuống để tải lại."
+          : "GHN chưa gửi chi tiết hành trình — đang hiện các mốc ReHome ghi nhận trên đơn. Kéo xuống để tải lại."}
       </NoteBox>
     </Screen>
   );
@@ -204,17 +233,24 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.neutral,
   },
-  topRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: spacing.sm,
-  },
   orderNo: { ...textStyles.heading, color: colors.text },
-  code: {
-    ...textStyles.body,
-    color: colors.accent,
-    textDecorationLine: "underline",
+  pressed: { opacity: 0.7 },
+  codeBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.neutral,
+    borderRadius: radius.input,
+    backgroundColor: colors.surface,
+  },
+  code: { ...textStyles.body, fontFamily: fonts.semibold, color: colors.text },
+  section: {
+    marginBottom: spacing.md,
+    ...textStyles.label,
+    fontFamily: fonts.semibold,
+    color: colors.textSecondary,
   },
   text: { ...textStyles.body, color: colors.text },
   muted: { ...textStyles.caption, color: colors.textSecondary },

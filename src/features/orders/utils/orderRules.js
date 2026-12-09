@@ -60,6 +60,9 @@ export function formatTimeLeft(v) {
   if (h > 0) return `${h} giờ`;
   return `${Math.max(1, Math.floor(s / 60))} phút`;
 }
+// Link tra cứu công khai của GHN. TẮT vì BE dùng GHN sandbox: mã vận đơn sandbox / demo không tra được trên
+// donhang.ghn.vn → bấm ra trang "không tìm thấy". Lên GHN thật thì bật lại (3 chỗ dùng: BR-11, BR-12, RT-02)
+export const GHN_PUBLIC_TRACKING = false;
 // [KIỂM TRA] trang tra cứu công khai của GHN (PHASE4_GUIDE câu 7)
 export const ghnTrackingUrl = (code) =>
   `https://donhang.ghn.vn/?order_code=${encodeURIComponent(code)}`;
