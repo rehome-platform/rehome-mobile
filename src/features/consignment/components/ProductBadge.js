@@ -25,7 +25,8 @@ export function ProductBadge({ product }) {
     return <StatusChip label="Chờ bạn xác nhận giá" tone="warning" />;
   const label =
     view === PRODUCT_VIEW.ENDED
-      ? PRODUCT_ENDED_LABEL[product.status]
+      ? // Trạng thái BE mới chưa có nhãn → vẫn hiện chữ chung, không để chip trống
+        (PRODUCT_ENDED_LABEL[product.status] ?? "Đã kết thúc")
       : PRODUCT_VIEW_LABEL[view];
   return <StatusChip label={label} tone={TONE[view]} />;
 }
