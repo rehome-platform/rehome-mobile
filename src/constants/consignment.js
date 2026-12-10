@@ -41,6 +41,8 @@ export const PRODUCT_STATUS = {
   DONATED: "DONATED",
   DESTROYED: "DESTROYED",
   RETURNED: "RETURNED", // BE 3e95bc6: người mua trả hàng hợp lệ / thất lạc, về kho chờ ReHome xử lý
+  // Món hỏng, Member chọn "Đền 100%" (DegradedItemCaseServiceImpl.decide FULL_COMPENSATION) → món thuộc ReHome
+  PLATFORM_OWNED: "PLATFORM_OWNED",
   // BE 11/11: hàng còn ở địa điểm ký gửi nhưng đã gỡ khỏi sàn, CHỜ MEMBER QUYẾT ĐỊNH — hết kỳ cuối (endOfTermDecision)
   // hoặc Moderator phát hiện xuống cấp lúc kiểm kho (degradedCase). Không phải "đã kết thúc"
   WAREHOUSE: "WAREHOUSE",
@@ -85,7 +87,7 @@ export const PRODUCT_VIEW = {
   PICKUP: "PICKUP", // đã chọn nhận lại, chờ Member đến kho lấy
   WITHDRAWING: "WITHDRAWING", // đã gửi yêu cầu rút hàng (Phase 5), chờ Member đến kho lấy
   DEGRADED_DECISION: "DEGRADED_DECISION", // hàng trả về bị hỏng, chờ Member chọn cách đền (Phase 5)
-  ENDED: "ENDED", // SOLD / WITHDRAWN / UNCLAIMED / DONATED / DESTROYED / RETURNED
+  ENDED: "ENDED", // SOLD / WITHDRAWN / UNCLAIMED / DONATED / DESTROYED / RETURNED / PLATFORM_OWNED
 };
 
 export const CONSIGN_LIMITS = {
@@ -111,6 +113,7 @@ export const PRODUCT_ENDED_LABEL = {
   DONATED: "Đã quyên góp",
   DESTROYED: "Đã huỷ",
   RETURNED: "Bị trả lại",
+  PLATFORM_OWNED: "Đã nhận đền 100%",
   WAREHOUSE: "Đã gỡ khỏi sàn", // chỉ khi BE chưa gắn quyết định / ca xuống cấp (dữ liệu lệch)
 };
 

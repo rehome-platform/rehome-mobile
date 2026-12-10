@@ -555,6 +555,17 @@ function endedInfo(p) {
         title: "Người mua đã trả lại món này",
         body: "Đơn không tính tiền cho bạn. Hàng đang ở địa điểm ký gửi, ReHome sẽ liên hệ bạn về cách xử lý tiếp theo.",
       };
+    // Món hỏng, bạn chọn nhận đền 100% → ReHome trả đủ tiền vào ví, món thuộc về ReHome
+    case PRODUCT_STATUS.PLATFORM_OWNED:
+      return {
+        icon: "wallet-outline",
+        tone: tones.success,
+        title: "Bạn đã nhận đền 100%",
+        body:
+          dc?.paidAmount > 0
+            ? `Món bị hỏng, bạn chọn nhận đền 100% nên ReHome đã chuyển ${formatVnd(dc.paidAmount)} vào ví của bạn. Món hàng thuộc về ReHome.`
+            : "Món bị hỏng, bạn chọn nhận đền 100% nên ReHome đã chuyển tiền đền vào ví của bạn. Món hàng thuộc về ReHome.",
+      };
     case PRODUCT_STATUS.SOLD:
       return {
         icon: "bag-check-outline",
