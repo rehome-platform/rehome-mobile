@@ -25,10 +25,16 @@ import {
   DegradedCompensationInfo,
   useCompensationCase,
 } from "../components/DegradedCompensationInfo";
+import {
+  SaleMoneyTimeline,
+  SaleProductCard,
+  useSaleProduct,
+} from "../components/SaleProductInfo";
 
 const goBack = () =>
   router.canGoBack() ? router.back() : router.replace("/wallet");
-// Đơn MUA của chính mình → mở được. Đơn BÁN (ORDER_PAYOUT) là đơn của người mua → 403 [CHỜ BE câu 14]
+// Đơn MUA của chính mình → mở được. Đơn BÁN (ORDER_PAYOUT) là đơn của người mua → 403 → mở MÓN đã bán thay
+// (/my-products/{productId}: giá, hoa hồng đã chốt, mốc tiền vào ví)
 const OPENABLE_ORDER = [T.REFUND, T.ORDER_PAYMENT];
 
 // VI-02 · Chi tiết giao dịch
@@ -39,6 +45,10 @@ export default function TransactionDetailScreen() {
   const revenue = useRevenue(); // cách tính tiền của giao dịch Bán hàng
   // Đền bù hàng xuống cấp: món + ca hỏng để giải thích số tiền (hook gọi trước mọi return sớm)
   const compensation = useCompensationCase(query.data ?? {});
+  // Bán hàng: món của mình (ảnh + mốc đơn) — đơn là của người mua nên không mở được
+  const saleProduct = useSaleProduct(
+    query.data?.type === T.ORDER_PAYOUT ? query.data : null,
+  );
 
   if (!isAuthed) return <Redirect href="/login" />;
 
@@ -84,7 +94,10 @@ export default function TransactionDetailScreen() {
       label: "Thời điểm",
       value: toDate(tx.createdAt).format("DD/MM/YYYY HH:mm"),
     },
-    tx.relatedOrderNo && { label: "Đơn liên quan", value: tx.relatedOrderNo },
+    tx.relatedOrderNo && {
+      label: isSale ? "Mã đơn bán" : "Đơn liên quan",
+      value: tx.relatedOrderNo,
+    },
     tx.note &&
       !isSale &&
       !isCompensation && { label: "Ghi chú", value: tx.note },
@@ -115,6 +128,12 @@ export default function TransactionDetailScreen() {
               router.push(`/degraded-cases/${compensation.caseId}`)
             }
           />
+        ) : isSale && tx.productId ? (
+          <Button
+            title="Xem món đã bán"
+            variant="secondary"
+            onPress={() => router.push(`/my-products/${tx.productId}`)}
+          />
         ) : tx.payoutId ? (
           <Button
             title="Xem yêu cầu rút"
@@ -144,6 +163,22 @@ export default function TransactionDetailScreen() {
         />
       </View>
 
+      {/* Bán hàng: món lên đầu — người bán cần biết "tiền của món nào" trước khi xem cách tính */}
+      {isSale && (tx.productId || sale?.productName || tx.note) ? (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>MÓN ĐÃ BÁN</Text>
+          {tx.productId ? (
+            <SaleProductCard
+              productId={tx.productId}
+              product={saleProduct.data}
+              fallbackName={sale?.productName ?? tx.itemName ?? tx.note}
+            />
+          ) : (
+            <Text style={styles.strong}>{sale?.productName ?? tx.note}</Text>
+          )}
+        </View>
+      ) : null}
+
       {isSale ? (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>TIỀN ĐƯỢC TÍNH THẾ NÀO</Text>
@@ -164,6 +199,16 @@ export default function TransactionDetailScreen() {
         </View>
       ) : null}
 
+      {isSale && saleProduct.data?.order ? (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>TIỀN VÀO VÍ KHI NÀO</Text>
+          <SaleMoneyTimeline
+            order={saleProduct.data.order}
+            paidAt={tx.createdAt}
+          />
+        </View>
+      ) : null}
+
       {isCompensation ? (
         <DegradedCompensationInfo tx={tx} info={compensation} />
       ) : null}
@@ -172,13 +217,6 @@ export default function TransactionDetailScreen() {
         <Text style={styles.sectionTitle}>THÔNG TIN GIAO DỊCH</Text>
         <KeyValueTable rows={rows} />
       </View>
-
-      {isSale && (sale?.productName || tx.note) ? (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>MÓN HÀNG</Text>
-          <Text style={styles.strong}>{sale?.productName ?? tx.note}</Text>
-        </View>
-      ) : null}
     </Screen>
   );
 }
