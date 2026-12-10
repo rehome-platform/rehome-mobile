@@ -28,7 +28,10 @@ import {
   TRYON_SLOT_LABEL,
 } from "@/constants/tryon";
 import { useProductDetail } from "@/features/products/hooks/useProductDetail";
-import { liveQuotaView, remainingText } from "@/features/tryon-live/utils/liveQuota";
+import {
+  liveQuotaView,
+  remainingText,
+} from "@/features/tryon-live/utils/liveQuota";
 import { tryonApi } from "../api/tryonApi";
 import { useTryonQuota } from "../hooks/useTryon";
 import { useTryonDraftStore } from "../store/tryonDraftStore";
@@ -82,13 +85,16 @@ export default function TryonRoomScreen() {
   // Lượt phối đồ AI còn lại theo gói (khách không gọi). Lỗi/đang tải → null: không chặn gì, BE vẫn là nơi quyết định
   const quotaQuery = useTryonQuota({ enabled: isAuthed });
   const quota = quotaQuery.data
-    ? liveQuotaView({ ...quotaQuery.data, canStart: quotaQuery.data.canGenerate })
+    ? liveQuotaView({
+        ...quotaQuery.data,
+        canStart: quotaQuery.data.canGenerate,
+      })
     : null;
   const outOfQuota = quotaQuery.data?.canGenerate === false;
   // aiPickedId / autoFill / pickSuggested: AI gợi ý phối đồ (#94) — THIẾU là màn sập trắng khi mở phòng
   const {
     baseId,
-    modelType,
+    modelType: savedModelType,
     outfit,
     open,
     setModelType,
@@ -195,8 +201,9 @@ export default function TryonRoomScreen() {
             Đang chờ máy chủ dừng lượt vừa rồi…
           </Text>
           <Text style={styles.caption}>
-            Máy chủ AI không dừng giữa chừng được. Khi lượt này kết thúc, bạn tạo
-            ảnh mới được ngay. Nếu ảnh vẫn tạo xong, ảnh sẽ nằm trong Bộ sưu tập.
+            Máy chủ AI không dừng giữa chừng được. Khi lượt này kết thúc, bạn
+            tạo ảnh mới được ngay. Nếu ảnh vẫn tạo xong, ảnh sẽ nằm trong Bộ sưu
+            tập.
           </Text>
         </View>
       </Screen>
@@ -248,7 +255,10 @@ export default function TryonRoomScreen() {
                 title="Đổi điểm lấy lượt"
                 variant="secondary"
                 onPress={() =>
-                  router.push({ pathname: "/points", params: { from: "tryon" } })
+                  router.push({
+                    pathname: "/points",
+                    params: { from: "tryon" },
+                  })
                 }
               />
             </>
@@ -303,13 +313,20 @@ export default function TryonRoomScreen() {
         <EmptyState
           icon="shirt-outline"
           title="Món này chưa hỗ trợ thử đồ"
-          description="Thử đồ AI dùng được với áo, quần và đầm đang bán."
+          description="Phối đồ AI dùng được với áo, quần và đầm đang bán."
         />
       </Screen>
     );
   }
 
   const baseSlot = slotOf(product);
+  // Đầm: BE chỉ có người mẫu nữ (nam → 400 DRESS_NOT_SUPPORTED_FOR_MALE) → ẩn chip Nam, luôn dùng người mẫu nữ.
+  // Không đổi lựa chọn đã lưu trong store: mở lại món áo / quần vẫn giữ người mẫu bạn chọn trước đó
+  const isDress = baseSlot === S.DRESS;
+  const modelType = isDress ? MODEL_TYPE.FEMALE : savedModelType;
+  const modelChips = isDress
+    ? MODEL_CHIPS.filter((c) => c.value === MODEL_TYPE.FEMALE)
+    : MODEL_CHIPS;
   const ready = baseId === product.id && isOutfitComplete(outfit);
   const slots = baseSlot === S.DRESS ? [S.DRESS] : [S.TOP, S.BOTTOM];
   const missing = slots.find((s) => !outfit[slotKey(s)]);
@@ -346,14 +363,18 @@ export default function TryonRoomScreen() {
           {outOfQuota ? (
             <>
               <Text style={styles.caption}>
-                Bạn đã hết lượt phối đồ AI. {quota?.resetText ?? ""} Có thể đổi điểm hoặc nâng cấp gói để có thêm lượt.
+                Bạn đã hết lượt phối đồ AI. {quota?.resetText ?? ""} Có thể đổi
+                điểm hoặc nâng cấp gói để có thêm lượt.
               </Text>
               <View style={styles.footerRow}>
                 <Button
                   title="Đổi điểm lấy lượt"
                   variant="text"
                   onPress={() =>
-                    router.push({ pathname: "/points", params: { from: "tryon" } })
+                    router.push({
+                      pathname: "/points",
+                      params: { from: "tryon" },
+                    })
                   }
                   style={styles.flex1}
                 />
@@ -378,11 +399,16 @@ export default function TryonRoomScreen() {
       <View style={styles.modelRow}>
         <Text style={styles.muted}>Người mẫu</Text>
         <ChipGroup
-          options={MODEL_CHIPS}
+          options={modelChips}
           value={modelType}
           onChange={setModelType}
         />
       </View>
+      {isDress ? (
+        <Text style={styles.dressNote}>
+          Đầm hiện chỉ thử trên người mẫu nữ.
+        </Text>
+      ) : null}
 
       {/* [GIẢ ĐỊNH 0.5 A8] chưa có ảnh người mẫu — tạm khung + icon theo người mẫu đang chọn (nữ / nam) */}
       <View style={styles.model}>
@@ -404,9 +430,7 @@ export default function TryonRoomScreen() {
             slot={slot}
             item={outfit[slotKey(slot)]}
             locked={slot === baseSlot}
-            aiPick={
-              !!aiPickedId && outfit[slotKey(slot)]?.id === aiPickedId
-            }
+            aiPick={!!aiPickedId && outfit[slotKey(slot)]?.id === aiPickedId}
             aiLoading={slot === targetSlot && suggestions.isFetching}
             onPick={() => pickFor(slot)}
             onRemove={() => remove(slot)}
@@ -467,6 +491,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   modelRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  dressNote: { ...textStyles.caption, color: colors.textSecondary },
   model: {
     height: 300,
     alignItems: "center",

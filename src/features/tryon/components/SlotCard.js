@@ -15,7 +15,15 @@ import { TRYON_SLOT_LABEL } from "@/constants/tryon";
 // Một ô của bộ đồ (AI-01): trống → "Chọn …"; món đang xem → khoá; món đã chọn → ✕ + "Đổi món khác".
 // aiPick: món do AI gợi ý tự điền (nhãn "AI gợi ý" để người dùng biết không phải họ chọn).
 // aiLoading: ô trống trong lúc AI đang tìm món hợp
-export function SlotCard({ slot, item, locked, aiPick, aiLoading, onPick, onRemove }) {
+export function SlotCard({
+  slot,
+  item,
+  locked,
+  aiPick,
+  aiLoading,
+  onPick,
+  onRemove,
+}) {
   const label = TRYON_SLOT_LABEL[slot];
   if (!item) {
     return (
@@ -62,9 +70,11 @@ export function SlotCard({ slot, item, locked, aiPick, aiLoading, onPick, onRemo
       </View>
       <View style={styles.photo}>
         {item.thumbnailUrl ? (
+          // contain: thấy trọn món (quần dài / đầm từng bị cắt mất đầu, đuôi khi phủ kín khung)
           <RemoteImage
             source={{ uri: item.thumbnailUrl }}
             style={StyleSheet.absoluteFill}
+            resizeMode="contain"
           />
         ) : (
           <Ionicons
@@ -124,7 +134,7 @@ const styles = StyleSheet.create({
   },
   slot: { ...textStyles.label, color: colors.textSecondary },
   photo: {
-    height: 90,
+    height: 120,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
@@ -156,5 +166,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.highlight,
   },
-  aiTagText: { ...textStyles.label, fontFamily: fonts.semibold, color: colors.primary },
+  aiTagText: {
+    ...textStyles.label,
+    fontFamily: fonts.semibold,
+    color: colors.primary,
+  },
 });

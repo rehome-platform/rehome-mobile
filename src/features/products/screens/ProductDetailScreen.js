@@ -106,7 +106,9 @@ export default function ProductDetailScreen() {
   const queryClient = useQueryClient();
   const inCart = cartItems(cart.data).some((i) => i.product.id === id);
   // Lượt thử đồ real-time theo gói (khách không gọi) — dòng mô tả dưới nút "Thử đồ AI real-time"
-  const liveQuota = liveQuotaView(useTryonLiveQuota({ enabled: isAuthed }).data);
+  const liveQuota = liveQuotaView(
+    useTryonLiveQuota({ enabled: isAuthed }).data,
+  );
   const scrollRef = useRef(null);
   const similarY = useRef(0);
   const [expanded, setExpanded] = useState(false);
@@ -266,7 +268,8 @@ export default function ProductDetailScreen() {
   }
 
   return (
-    <Screen onRefresh={refreshActive}
+    <Screen
+      onRefresh={refreshActive}
       header={header}
       footer={footer}
       scroll
@@ -337,7 +340,7 @@ export default function ProductDetailScreen() {
               color={colors.primary}
             />
             <View style={styles.flex}>
-              <Text style={styles.tryonTitle}>Thử đồ AI</Text>
+              <Text style={styles.tryonTitle}>Phối đồ AI</Text>
               <Text style={styles.muted}>
                 Ghép món này lên người mẫu để xem cách phối
               </Text>
