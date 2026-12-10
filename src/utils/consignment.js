@@ -65,12 +65,14 @@ export function getProductView(p) {
   // Phase 5: ca hàng xuống cấp [CHỜ BE câu 13] tên field. Xét trước status vì món đã bán rồi bị trả về
   const dc = p.degradedCase;
   if (dc && !dc.choice) return PRODUCT_VIEW.DEGRADED_DECISION;
-  // Nhận lại món hỏng — dùng chung màn "Chờ nhận lại". Đã lấy (pickedUpAt) hoặc đã quyên góp thì thôi.
-  // [CHỜ BE việc 3, báo 13/11] BE mới trả degradedCase khi CHƯA quyết định → nhánh này chưa xảy ra với API thật
+  // Nhận lại món hỏng — dùng chung màn "Chờ nhận lại". Chỉ khi món còn WITHDRAWN (BE đặt lúc chọn PARTIAL) và chưa
+  // lấy (pickedUpAt). BE vẫn trả ca này cho món đã KẾT THÚC: quá hạn lấy → UNCLAIMED (DegradedItemCaseLifecycle,
+  // pickedUpAt vẫn null), đã quyên góp → DONATED. Trước đây chỉ loại DONATED nên món vô thừa nhận hiện nhầm
+  // "Chờ nhận lại". BE bc46a20 (10/12): chi tiết món trả cả ca đã quyết định
   if (
     dc?.choice === DEGRADED_CHOICE.PARTIAL_WITH_ITEM_BACK &&
     dc.pickedUpAt == null &&
-    p.status !== PRODUCT_STATUS.DONATED
+    p.status === PRODUCT_STATUS.WITHDRAWN
   )
     return PRODUCT_VIEW.PICKUP;
   // Đang chờ đến lấy hàng rút: xét TRƯỚC status — BE đổi món sang WITHDRAWN ngay khi gửi yêu cầu (gỡ khỏi sàn)
